@@ -98,9 +98,8 @@ function footer() {
       <div class="footer-meta container">
         <p>SEREMBAN, NEGERI SEMBILAN, MALAYSIA</p>
         <p><a href="mailto:${data.company.email}">${data.company.email}</a> <a href="tel:${data.company.phoneHref}">${data.company.phone}</a></p>
-        <p>© ${year} ${data.company.name}. ${data.company.registrationLabel}: ${data.company.registration}</p>
+        <p>© ${year} ${data.company.name}. ${data.company.registrationLabel}: ${data.company.registration} <a class="footer-privacy" href="/privacy/">Privacy notice</a></p>
       </div>
-      <div class="footer-legal container"><p>Site photographs are illustrations, not KKE job sites.</p><a href="/privacy/">Privacy notice</a></div>
       <div class="footer-wordmark" aria-hidden="true">KKE CLEANING SERVICES</div>
     </footer>`;
 }

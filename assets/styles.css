@@ -1409,3 +1409,62 @@ main .legal.section { margin-top: 1.5rem; padding-top: 0; }
 @media (max-width: 760px) { .director__portrait { width: 180px; height: 180px; min-height: 0; margin-inline: auto; background: transparent; } .director__portrait img { width: 100%; height: 100%; object-fit: contain; } }
 /* Keep the footer's last row clear of the large wordmark. */
 @media (min-width: 761px) { .site-footer { padding-bottom: calc(var(--wm-size) + 2.25rem); } }
+
+/* ===== One spacing scale for the whole site =====
+   Between sections: phone 40px, tablet 48px, desktop 64px. Page title sits just under the header. */
+:root { --space-section: 40px; --space-head: 100px; }
+@media (min-width: 761px) { :root { --space-section: 48px; --space-head: 112px; } }
+@media (min-width: 1101px) { :root { --space-section: 64px; } }
+
+html body main > .page-intro { min-height: 0 !important; padding-top: var(--space-head) !important; padding-bottom: 24px !important; }
+html body main > .about-hero { min-height: 0 !important; padding-top: var(--space-head) !important; }
+html body main > .section { margin-top: var(--space-section) !important; }
+html body main > .logo-loop { margin-top: 24px !important; }
+html body main .logo-loop__viewport { height: 72px !important; }
+html body main .logo-loop__track { top: 12px !important; }
+html body main > .director.section { padding-block: 24px !important; }
+html body main > .legal.section { margin-top: 0 !important; }
+html body main > .contact-layout { padding-bottom: 0 !important; }
+html body main > .metrics-section { padding-top: 0; }
+html body main .section-heading { margin-bottom: 20px !important; }
+
+/* Cards are as tall as their words, with no hollow middle. */
+html body main .industry-card { min-height: 0 !important; padding: 20px 24px !important; }
+html body main .industry-card h3 { margin-top: 0 !important; }
+html body main .process-step { min-height: 0 !important; padding: 20px !important; }
+html body main .process-step h3 { margin-top: 12px !important; }
+
+/* Footer: no forced height, less air above and inside. */
+html body .site-footer { min-height: 0 !important; margin-top: var(--space-section) !important; padding-top: 32px !important; }
+html body .site-footer .footer-grid { row-gap: 20px; }
+html body .site-footer .footer-meta { margin-top: 24px !important; padding-block: 16px !important; }
+@media (max-width: 760px) { html body .site-footer { padding-bottom: 8.75rem !important; } }
+@media (max-width: 760px) {
+  html body .site-footer .footer-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  html body .site-footer .footer-grid > .footer-links { flex-direction: row; flex-wrap: wrap; gap: 0 20px; }
+  html body .site-footer .footer-meta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin-top: 12px !important; border-top: 1px solid #333836; }
+  html body .site-footer .footer-meta p:nth-child(2) { display: flex; flex-wrap: wrap; column-gap: 20px; }
+}
+@media (max-width: 760px) {
+  html body .site-footer .footer-meta { display: flex !important; flex-direction: column; align-items: flex-start; }
+  html body .site-footer .footer-meta > p { width: 100% !important; max-width: none !important; margin: 0 !important; grid-area: auto !important; order: 0 !important; }
+}
+
+/* Footer: one row of links, privacy link beside the registration number, wordmark on the same left edge. */
+.footer-privacy { display: inline-flex; align-items: center; min-height: 44px; margin-left: 12px; text-decoration: underline; }
+@media (max-width: 760px) {
+  html body .site-footer .footer-grid { display: flex; flex-flow: row wrap; gap: 0 20px; }
+  html body .site-footer .footer-intro { flex: 0 0 100%; margin-bottom: 4px; }
+  html body .site-footer .footer-grid > .footer-links { flex: 0 0 auto; }
+  html body .site-footer .footer-links a { justify-content: center; }
+  html body .site-footer .footer-meta { gap: 0; padding-block: 12px !important; border-bottom: 0; }
+  html body .site-footer .footer-privacy { margin-left: 0; display: flex; }
+  html body .site-footer { padding-bottom: 8.25rem !important; }
+}
+@media (max-width: 760px) {
+  html body .site-footer .footer-grid { column-gap: 14px; }
+  html body .site-footer .footer-grid > .footer-links { gap: 0 14px; }
+  html body .site-footer { --wm-phone: min(3.15rem, 11vw); padding-bottom: calc(var(--wm-phone) * 1.72 + 32px) !important; }
+  html body .site-footer .footer-wordmark { left: 16px; right: 16px; bottom: 16px; width: auto; font-size: var(--wm-phone); transform: none; }
+}
+@media (max-width: 760px) { html body .site-footer { --wm-phone: min(2.9rem, 9vw); } }
