@@ -58,7 +58,6 @@ $data['service'] = SERVICES[$data['service']];
 
 // 5. Save one row. The file is locked so two people sending at once cannot mix their rows.
 $config = load_config();
-date_default_timezone_set('Asia/Kuala_Lumpur');
 $reference = 'KKE-' . date('ymd-His') . '-' . substr(bin2hex(random_bytes(2)), 0, 3);
 
 $handle = fopen($config['data_file'], 'a+');

@@ -1,6 +1,8 @@
 <?php
 // Shared helpers for submit.php and admin.php.
 
+date_default_timezone_set('Asia/Kuala_Lumpur');
+
 const FIELDS = [
     // form field name => column title in Excel
     'service'    => 'Service',
@@ -39,8 +41,12 @@ function clean($value, int $limit): string
 }
 
 // Excel treats cells starting with = + - @ as formulas. Add a quote so they stay plain text.
+// Phone numbers get an invisible tab instead, so Excel keeps the leading 0 or +.
 function excel_safe(string $value): string
 {
+    if (preg_match('/^\+?[0-9][0-9 ()-]{5,}$/', $value)) {
+        return "\t" . $value;
+    }
     return ($value !== '' && strpos("=+-@\t\r", $value[0]) !== false) ? "'" . $value : $value;
 }
 

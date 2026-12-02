@@ -21,7 +21,7 @@ GitHub Pages cannot run PHP. On the GitHub link the form still works through Wha
 PHP runs on your laptop (below) or on your bought hosting (cPanel hosting includes PHP).
 
 ## Run it on a Mac for the exhibition
-This Mac does not have PHP yet. Install one of these yourself:
+You need PHP on the Mac. Install one of these:
 - XAMPP (https://www.apachefriends.org), or
 - Homebrew (https://brew.sh), then `brew install php`.
 
@@ -35,15 +35,15 @@ cp backend/config.sample.php backend/config.php
 Open `backend/config.php`, set your own password, then start the server:
 
 ```sh
-php -S localhost:8000
+php -S localhost:8000 tools/router.php
 ```
 
 - Website: http://localhost:8000/contact/
 - Records page: http://localhost:8000/backend/admin.php
 
-With XAMPP, use `/Applications/XAMPP/bin/php -S localhost:8000` instead of `php -S localhost:8000`.
+With XAMPP, use `/Applications/XAMPP/bin/php -S localhost:8000 tools/router.php`.
 
-Note: PHP's own test server ignores `.htaccess`, so use it only on your laptop. On real Apache hosting the data folder is protected.
+`tools/router.php` stops PHP's test server from handing out the saved data. On real Apache hosting `.htaccess` does that job.
 
 ## Test before the exhibition
 1. Send one enquiry from the Contact page. It should show a reference number.
