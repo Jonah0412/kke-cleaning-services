@@ -12,7 +12,7 @@
     ],
     "hours": "Open 9:00 am – 5:00 pm · Closed on Mondays",
     "registrationLabel": "Registered Business No.",
-    "coordinates": { "lat": 2.708, "lng": 101.9163 }
+    "coordinates": { "lat": 2.70795, "lng": 101.91598 }
   },
   "navigation": [
     {
@@ -95,7 +95,7 @@
         "Washrooms and pantry",
         "Daily or scheduled maintenance"
       ],
-      "image": "/assets/images/project-office.jpg"
+      "image": "/assets/images/project-office.webp"
     },
     {
       "id": "factory",
@@ -111,7 +111,7 @@
         "Loading and dispatch zones",
         "Embedded offices and washrooms"
       ],
-      "image": "/assets/images/factory.jpg"
+      "image": "/assets/images/factory.webp"
     },
     {
       "id": "post-renovation",
@@ -127,7 +127,7 @@
         "Glass and fixture detailing",
         "Floor treatment and handover clean"
       ],
-      "image": "/assets/images/project-renovation.jpg"
+      "image": "/assets/images/project-renovation.webp"
     },
     {
       "id": "deep",
@@ -143,7 +143,7 @@
         "Intensive floor treatment",
         "Washroom sanitisation"
       ],
-      "image": "/assets/images/project-office.jpg"
+      "image": "/assets/images/project-office.webp"
     },
     {
       "id": "house",
@@ -158,8 +158,7 @@
         "Move-in preparation",
         "Kitchen and bathroom detailing",
         "One-off or recurring visits"
-      ],
-      "image": "/assets/images/about-team.jpg"
+      ]
     }
   ],
   "industries": [
@@ -205,28 +204,28 @@
       "tag": "Industrial",
       "title": "Industrial facility",
       "description": "Factory cleaning / production floors",
-      "image": "/assets/images/factory.jpg"
+      "image": "/assets/images/factory.webp"
     },
     {
       "number": "02",
       "tag": "Office",
       "title": "Corporate office",
-      "description": "Recurring office cleaning contract",
-      "image": "/assets/images/project-office.jpg"
+      "description": "Recurring office cleaning",
+      "image": "/assets/images/project-office.webp"
     },
     {
       "number": "03",
       "tag": "Healthcare",
       "title": "Healthcare site",
       "description": "Hygiene-led clinic cleaning",
-      "image": "/assets/images/about-team.jpg"
+      "image": "/assets/images/about-team.webp"
     },
     {
       "number": "04",
       "tag": "Post-renovation",
       "title": "Post-renovation",
       "description": "Final handover and detailing",
-      "image": "/assets/images/project-renovation.jpg"
+      "image": "/assets/images/project-renovation.webp"
     }
   ],
   "timeline": [
@@ -262,7 +261,7 @@
     },
     {
       "label": "Core values",
-      "copy": "Professionalism, reliability, quality, integrity and commitment."
+      "copy": "Professionalism, reliability, quality, integrity and customer commitment."
     }
   ],
   "process": [

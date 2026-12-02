@@ -5,13 +5,21 @@ const siteUrl = (path) => new URL(path.replace(/^\//, ''), siteRoot).href;
 const data = await fetch(new URL('site.json', import.meta.url)).then((response) => {
   if (!response.ok) throw new Error('Could not load site data.');
   return response.json();
+}).catch((error) => {
+  // Never leave a visitor on a blank loading screen: show how to reach KKE.
+  document.documentElement.classList.remove('intro-on');
+  document.querySelector('.kke-intro')?.remove();
+  document.querySelector('#app').innerHTML = '<div class="load-error" role="alert"><h1>KKE Cleaning Services</h1><p>This page did not load properly. Please refresh, or contact KKE directly.</p><p><a href="tel:+60122277323">+60 12 227 7323</a> &middot; <a href="mailto:kennyloh999@gmail.com">kennyloh999@gmail.com</a></p></div>';
+  throw error;
 });
 
 const app = document.querySelector('#app');
 const currentPath = ('/' + window.location.pathname.slice(siteRoot.pathname.length)).replace(/index\.html$/, '') || '/';
 const page = currentPath.startsWith('/work')
   ? 'work'
-  : currentPath.startsWith('/services')
+  : currentPath.startsWith('/privacy')
+    ? 'privacy'
+    : currentPath.startsWith('/services')
     ? 'services'
     : currentPath.startsWith('/about')
       ? 'about'
@@ -34,14 +42,14 @@ function header() {
     <a class="skip-link" href="#main">Skip to main content</a>
     <header class="site-header" data-header>
       <a class="brand" href="/" aria-label="KKE Cleaning Services home">
-        <img src="/assets/images/kke-logo-hd.png" alt="KKE Cleaning Services" />
+        <img src="/assets/images/kke-logo-hd.png" alt="KKE Cleaning Services" width="136" height="60" />
       </a>
       <nav class="desktop-nav" aria-label="Primary navigation">${links}</nav>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">
         <span>MENU</span><span class="menu-symbol">+</span>
       </button>
     </header>
-    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+    <div class="mobile-menu" id="mobile-menu" aria-hidden="true" inert>
       <div class="mobile-menu__top">
         <img src="/assets/images/kke-logo-hd.png" alt="" />
         <button class="menu-close" type="button" aria-label="Close menu">×</button>
@@ -56,12 +64,9 @@ function header() {
 
 function logoItem(client) {
   if (client.image) {
-    return `<div class="logo-item"><img src="${client.image}" alt="${client.name}" loading="lazy" /></div>`;
+    return `<div class="logo-item"><img src="${client.image}" alt="${client.name}" loading="lazy" decoding="async" width="140" height="48" /></div>`;
   }
-  if (client.kind === 'mke') {
-    return `<div class="logo-item logo-item--text"><b class="mke-mark">M</b><strong>MKE METAL</strong></div>`;
-  }
-  return `<div class="logo-item logo-item--text logo-item--multi"><b>MR</b><strong>MULTI-REALTY</strong></div>`;
+  return `<div class="logo-item logo-item--text"><strong>${client.name.toUpperCase()}</strong></div>`;
 }
 
 function logoLoop() {
@@ -76,6 +81,7 @@ function logoLoop() {
 
 function footer() {
   const links = data.navigation.map((item) => `<a href="${item.href}">${item.label}</a>`).join('');
+  const year = new Date().getFullYear();
   return `
     <footer class="site-footer">
       <div class="footer-grid container">
@@ -90,10 +96,11 @@ function footer() {
         </div>
       </div>
       <div class="footer-meta container">
-        <p>SEREMBAN — NEGERI SEMBILAN MALAYSIA</p>
+        <p>SEREMBAN, NEGERI SEMBILAN, MALAYSIA</p>
         <p><a href="mailto:${data.company.email}">${data.company.email}</a> <a href="tel:${data.company.phoneHref}">${data.company.phone}</a></p>
-        <p>©2026 KKE ${data.company.registrationLabel}: ${data.company.registration}</p>
+        <p>© ${year} ${data.company.name}. ${data.company.registrationLabel}: ${data.company.registration}</p>
       </div>
+      <div class="footer-legal container"><p>Site photographs are illustrations, not KKE job sites.</p><a href="/privacy/">Privacy notice</a></div>
       <div class="footer-wordmark" aria-hidden="true">KKE CLEANING SERVICES</div>
     </footer>`;
 }
@@ -119,8 +126,8 @@ function metrics(custom = data.metrics) {
 function comparison({ before, after, beforeLabel = 'BEFORE', afterLabel = 'AFTER', className = '' }) {
   return `
     <div class="comparison ${className}" style="--split: 50%">
-      <img class="comparison__base" src="${after}" alt="${afterLabel.toLowerCase()} cleaning view" />
-      <div class="comparison__after"><img src="${before}" alt="${beforeLabel.toLowerCase()} cleaning view" /></div>
+      <img class="comparison__base" src="${after}" alt="Illustration of a site after cleaning" width="1600" height="900" decoding="async" />
+      <div class="comparison__after"><img src="${before}" alt="Illustration of the same site before cleaning" width="1600" height="900" decoding="async" /></div>
       <span class="comparison__label comparison__label--before">${beforeLabel}</span>
       <span class="comparison__label comparison__label--after">${afterLabel}</span>
       <span class="comparison__note">Illustration, not a real KKE job</span>
@@ -141,7 +148,7 @@ function homePage() {
     <main id="main" tabindex="-1">
       <div class="video-hero-shell">
         <section class="home-hero home-hero--video reveal">
-          <img class="video-hero__background video-hero__background--motion" src="/assets/images/home-hero-cleaning-v2.jpg" alt="" aria-hidden="true" />
+          <img class="video-hero__background video-hero__background--motion" src="/assets/images/home-hero-cleaning-v2.webp" alt="" aria-hidden="true" width="1600" height="900" fetchpriority="high" />
           <div class="video-hero__veil" aria-hidden="true"></div>
           <div class="video-hero__content">
             <div class="video-hero__copy">
@@ -167,7 +174,7 @@ function homePage() {
         </div>
         <div class="service-browser reveal" data-service-browser>
           <div class="service-browser__tabs">
-            ${data.services.map((service, index) => `<button type="button" data-service-index="${index}" class="service-tab ${index === 1 ? 'is-active' : ''}"><span>${service.number}</span>${service.name}</button>`).join('')}
+            ${data.services.map((service, index) => `<button type="button" data-service-index="${index}" aria-pressed="${index === 1}" class="service-tab ${index === 1 ? 'is-active' : ''}"><span>${service.number}</span>${service.name}</button>`).join('')}
           </div>
           <article class="service-feature">
             <div class="service-feature__copy">
@@ -175,14 +182,14 @@ function homePage() {
               <p data-service-copy>${data.services[1].description}</p>
               ${button('View services', '/services/', 'secondary')}
             </div>
-            <img data-service-image src="${data.services[1].image}" alt="Factory cleaning" />
+            <img data-service-image src="${data.services[1].image}" alt="Illustration for factory cleaning" width="1600" height="900" loading="lazy" decoding="async" />
           </article>
           <article class="mini-card"><h3>Up to 35 cleaners, with site supervision.</h3><p>Site supervision and operational support for projects of every size.</p></article>
         </div>
       </section>
       ${logoLoop()}
       <section class="proof-banner section container reveal">
-        ${comparison({ before: '/assets/images/office-before-generated.jpg', after: '/assets/images/project-office.jpg', className: 'comparison--banner' })}
+        ${comparison({ before: '/assets/images/office-before-generated.webp', after: '/assets/images/project-office.webp', className: 'comparison--banner' })}
         <div class="proof-banner__content"><div><h2>Before and after.</h2><p>Drag to compare, then ask for a quotation for your site.</p></div>${button('View work', '/work/')}</div>
       </section>
     </main>`;
@@ -192,9 +199,9 @@ function workPage() {
   const filters = ['All', 'Industrial', 'Office', 'Healthcare', 'Post-renovation'];
   return `
     <main id="main" tabindex="-1">
-      ${pageIntro('SELECTED WORK / PROOF', 'Factory, office, clinic and renovation cleaning projects.', 'Selected cleaning work across industrial, corporate, healthcare, property and institutional environments.')}
+      ${pageIntro('SELECTED WORK / PROOF', 'Factory, office, clinic and renovation cleaning.', 'The kinds of sites KKE cleans, across industrial, corporate, healthcare, property and institutional environments.')}
       <section class="container reveal">
-        ${comparison({ before: '/assets/images/factory-before-generated.jpg', after: '/assets/images/factory.jpg', className: 'comparison--hero' })}
+        ${comparison({ before: '/assets/images/factory-before-generated.webp', after: '/assets/images/factory.webp', className: 'comparison--hero' })}
       </section>
       <section class="industries section container">
         <div class="section-heading reveal"><h2>Seven industries KKE cleans for.</h2></div>
@@ -206,11 +213,11 @@ function workPage() {
         <div class="client-groups">${data.clientGroups.map((group) => `<article class="client-group reveal"><h3>${group.sector}</h3><ul>${group.names.map((name) => `<li>${name}</li>`).join('')}</ul></article>`).join('')}</div>
       </section>
       <section class="work-grid section container">
-        <div class="section-heading"><h2>Browse projects by environment.</h2></div>
-        <div class="filters" role="group" aria-label="Filter projects">${filters.map((filter, index) => `<button class="filter ${index === 0 ? 'is-active' : ''}" data-filter="${filter.toLowerCase()}">${filter}</button>`).join('')}</div>
+        <div class="section-heading"><h2>Browse by site type.</h2></div>
+        <div class="filters" role="group" aria-label="Filter site types">${filters.map((filter, index) => `<button class="filter ${index === 0 ? 'is-active' : ''}" data-filter="${filter.toLowerCase()}" aria-pressed="${index === 0}">${filter}</button>`).join('')}</div>
         <div class="project-grid">${data.projects.map((project) => `
           <article class="project-card reveal" data-category="${project.tag.toLowerCase()}">
-            <div class="project-card__image"><img src="${project.image}" alt="${project.title}" loading="lazy" /><a class="project-card__go" href="/contact/" aria-label="Ask about ${project.title}">${arrow}</a></div>
+            <div class="project-card__image"><img src="${project.image}" alt="Illustration: ${project.title.toLowerCase()}" width="1600" height="900" loading="lazy" decoding="async" /><a class="project-card__go" href="/contact/" aria-label="Ask about ${project.title}">${arrow}</a></div>
             <h3>${project.title}</h3><p>${project.description}</p>
           </article>`).join('')}</div>
       </section>
@@ -227,14 +234,14 @@ function servicesPage() {
           <p>Select a service to see its scope and environment.</p>
         </div>
         <div class="service-stack" data-scroll-stack>${data.services.map((service, index) => `
-          <article class="service-card reveal" id="service-${service.id}" style="--stack-index:${index};--stack-offset:${index * 10}px">
+          <article class="service-card ${service.image ? '' : 'service-card--text'} reveal" id="service-${service.id}" style="--stack-index:${index};--stack-offset:${index * 10}px">
             <div class="service-card__copy"><h2>${service.name}</h2><p>${service.description}</p><ul class="service-scope">${service.scope.map((item) => `<li>${item}</li>`).join('')}</ul>${button('Request ' + service.name.toLowerCase() + ' quote', '/contact/', 'secondary')}</div>
-            <img src="${service.image}" alt="${service.name}" loading="lazy" />
+            ${service.image ? `<img src="${service.image}" alt="Illustration for ${service.name.toLowerCase()}" width="1600" height="900" loading="lazy" decoding="async" />` : ''}
           </article>`).join('')}</div>
       </section>
       <section class="service-proof section container">
         <div class="section-heading"><h2>Post-renovation cleaning: before and after.</h2></div>
-        ${comparison({ before: '/assets/images/reno-before-generated.jpg', after: '/assets/images/project-renovation.jpg', className: 'comparison--wide' })}
+        ${comparison({ before: '/assets/images/reno-before-generated.webp', after: '/assets/images/project-renovation.webp', className: 'comparison--wide' })}
       </section>
       <section class="process section container">
         <div class="section-heading"><h2>How a quotation works.</h2></div>
@@ -247,13 +254,13 @@ function servicesPage() {
 function aboutPage() {
   const aboutMetrics = [
     { value: '2007', label: 'Established' }, { value: '35', label: 'Cleaners, up to' },
-    { value: '5', label: 'Operational drivers' }, { value: '7', label: 'Industries served' }
+    { value: '5', label: 'Drivers, up to' }, { value: '7', label: 'Industries served' }
   ];
   return `
     <main id="main" tabindex="-1">
       <section class="about-hero container">
         <div class="about-hero__copy reveal"><h1>Built in Seremban. Trusted since 2007.</h1><p>From Vision Cleaning Services to KKE: a professional operation built on reliability, quality workmanship and long-term client relationships.</p>${button('Meet the operation', '#operation')}</div>
-        <img class="reveal" src="/assets/images/about-team.jpg" alt="KKE cleaning team at work" />
+        <img class="reveal" src="/assets/images/about-team.webp" alt="Illustration of two cleaners working in a clinic corridor" width="1600" height="900" />
       </section>
       <section class="container metrics-section">${metrics(aboutMetrics)}</section>
       <section class="timeline-section section container" id="operation">
@@ -261,7 +268,7 @@ function aboutPage() {
         <div class="timeline">${data.timeline.map((item) => `<article class="timeline-item reveal"><span>${item.period}</span><div><h3>${item.title}</h3><p>${item.copy}</p></div></article>`).join('')}</div>
       </section>
       <section class="director section container reveal">
-        <div class="director__portrait"><img src="/assets/images/director.svg" alt="Portrait illustration of Mr. Kenny Loh" /></div>
+        <div class="director__portrait"><img src="/assets/images/director.svg" alt="" width="118" height="118" /></div>
         <div class="director__copy"><h2>Mr. Kenny Loh</h2><h3>Operations Director</h3><p>Operational planning, workforce coordination, quality assurance and client relationship management.</p></div>
         <div class="director__stat"><strong>A scalable team for projects of varying size.</strong><p>Cleaners, drivers, supervisors and admin support</p></div>
       </section>
@@ -274,9 +281,11 @@ function field(label, placeholder, type = 'text', full = false, name = '', requi
   const requiredAttribute = required ? 'required aria-required="true"' : '';
   const caption = `<span>${label}${required ? ' <em class="req" aria-hidden="true">*</em>' : ' <small class="optional">(optional)</small>'}</span>`;
   const error = '<small class="field-error" role="alert" hidden></small>';
-  if (type === 'textarea') return `<label class="field ${full ? 'field--full' : ''}">${caption}<textarea name="${fieldName}" placeholder="${placeholder}" rows="4" ${requiredAttribute}></textarea>${error}</label>`;
+  if (type === 'textarea') return `<label class="field ${full ? 'field--full' : ''}">${caption}<textarea name="${fieldName}" placeholder="${placeholder}" rows="4" maxlength="800" ${requiredAttribute}></textarea>${error}</label>`;
   if (type === 'select') return `<label class="field ${full ? 'field--full' : ''}">${caption}<select name="${fieldName}" ${requiredAttribute}><option value="">${placeholder}</option>${data.services.map((service) => `<option value="${service.id}">${service.name}</option>`).join('')}</select>${error}</label>`;
-  return `<label class="field ${full ? 'field--full' : ''}">${caption}<input name="${fieldName}" type="${type}" placeholder="${placeholder}" ${requiredAttribute} />${error}</label>`;
+  const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const extra = type === 'date' ? `min="${today}"` : `maxlength="120"${fieldName === 'name' ? ' autocomplete="name"' : ''}`;
+  return `<label class="field ${full ? 'field--full' : ''}">${caption}<input name="${fieldName}" type="${type}" placeholder="${placeholder}" ${extra} ${requiredAttribute} />${error}</label>`;
 }
 
 function contactPage() {
@@ -311,7 +320,7 @@ function contactPage() {
               ${field('Name / company', 'Contact person and organisation', 'text', false, 'name')}
               ${field('Phone / email', 'Best contact channel', 'text', false, 'contact')}
             </div>
-            <label class="consent"><input name="consent" type="checkbox" required aria-required="true" /><span>I agree to be contacted about this quotation request. <em class="req" aria-hidden="true">*</em></span><small class="field-error" role="alert" hidden></small></label>
+            <label class="consent"><input name="consent" type="checkbox" required aria-required="true" /><span>I agree to be contacted about this quotation request and have read the <a href="/privacy/">privacy notice</a>. <em class="req" aria-hidden="true">*</em></span><small class="field-error" role="alert" hidden></small></label>
             <div class="form-actions"><button class="button button--secondary" type="button" data-form-back><span>Back</span></button><button class="button button--primary form-submit" type="submit"><span>Prepare my quotation request</span>${arrow}</button></div>
             <p class="form-note">No payment or account required.</p>
           </section>
@@ -331,7 +340,27 @@ function contactPage() {
     </main>`;
 }
 
-const renderers = { home: homePage, work: workPage, services: servicesPage, about: aboutPage, contact: contactPage };
+function privacyPage() {
+  return `
+    <main id="main" tabindex="-1">
+      ${pageIntro('', 'Privacy notice.', 'What happens to the details you enter or share on this website.')}
+      <section class="legal section container">
+        <h2>Quotation form</h2>
+        <p>The details you type stay in your browser until you choose Send via WhatsApp or Send via email. This website does not store them. Once you send them, WhatsApp or your email provider carries the message and ${data.company.name} receives it.</p>
+        <h2>How KKE uses your details</h2>
+        <p>KKE uses them to review your site, prepare a quotation and contact you about your request.</p>
+        <h2>Your location</h2>
+        <p>The Use my location button runs only when you press it. The distance is worked out in your browser and is not sent to KKE. If you then press Get directions, your position is passed to Google Maps.</p>
+        <h2>Services from other companies</h2>
+        <p>The map on the Contact page and the website fonts load from Google, which receives your IP address and browser details. Your browser also keeps one temporary note so the opening animation plays only once per visit. This website sets no advertising or analytics cookies.</p>
+        <h2>Your requests</h2>
+        <p>To see, correct or delete details you have sent, or to stop being contacted, email <a href="mailto:${data.company.email}">${data.company.email}</a> or call <a href="tel:${data.company.phoneHref}">${data.company.phone}</a>.</p>
+        <p>${data.company.name}, ${data.company.address.join(', ')}. ${data.company.registrationLabel}: ${data.company.registration}.</p>
+      </section>
+    </main>`;
+}
+
+const renderers = { home: homePage, work: workPage, services: servicesPage, about: aboutPage, contact: contactPage, privacy: privacyPage };
 app.innerHTML = `${header()}${renderers[page]()}${footer()}${floatingWhatsapp()}`;
 
 // Keep internal navigation and image URLs inside the hosted project directory.
@@ -349,10 +378,15 @@ const menuButton = document.querySelector('.menu-toggle');
 const menu = document.querySelector('.mobile-menu');
 const closeButton = document.querySelector('.menu-close');
 function setMenu(open) {
+  const wasOpen = menu.classList.contains('is-open');
+  menu.inert = !open;
+  document.querySelectorAll('#main, .site-footer, .site-header, .floating-whatsapp').forEach((element) => { element.inert = open; });
   menu.classList.toggle('is-open', open);
   menu.setAttribute('aria-hidden', String(!open));
   menuButton.setAttribute('aria-expanded', String(open));
   document.body.classList.toggle('menu-open', open);
+  if (open) window.setTimeout(() => closeButton?.focus(), 60);
+  else if (wasOpen) menuButton?.focus({ preventScroll: true });
 }
 menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
 closeButton?.addEventListener('click', () => setMenu(false));
@@ -391,15 +425,20 @@ serviceBrowser?.querySelectorAll('[data-service-index]').forEach((tab) => {
   tab.addEventListener('click', () => {
     const service = data.services[Number(tab.dataset.serviceIndex)];
     const feature = serviceBrowser.querySelector('.service-feature');
-    serviceBrowser.querySelectorAll('.service-tab').forEach((item) => item.classList.remove('is-active'));
+    serviceBrowser.querySelectorAll('.service-tab').forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
     tab.classList.add('is-active');
+    tab.setAttribute('aria-pressed', 'true');
     feature.classList.add('is-changing');
     window.setTimeout(() => {
       serviceBrowser.querySelector('[data-service-title]').textContent = service.title;
       serviceBrowser.querySelector('[data-service-copy]').textContent = service.description;
       const image = serviceBrowser.querySelector('[data-service-image]');
-      image.src = siteUrl(service.image);
-      image.alt = service.name;
+      image.hidden = !service.image;
+      feature.classList.toggle('service-feature--text', !service.image);
+      if (service.image) {
+        image.src = siteUrl(service.image);
+        image.alt = `Illustration for ${service.name.toLowerCase()}`;
+      }
       feature.classList.remove('is-changing');
     }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
   });
@@ -430,8 +469,9 @@ if (serviceAnchors.length && serviceCards.length) {
 
 document.querySelectorAll('[data-filter]').forEach((filter) => {
   filter.addEventListener('click', () => {
-    document.querySelectorAll('[data-filter]').forEach((item) => item.classList.remove('is-active'));
+    document.querySelectorAll('[data-filter]').forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
     filter.classList.add('is-active');
+    filter.setAttribute('aria-pressed', 'true');
     document.querySelectorAll('.project-card').forEach((card) => {
       const selected = filter.dataset.filter;
       card.hidden = selected !== 'all' && card.dataset.category !== selected;
@@ -558,7 +598,7 @@ const countObserver = new IntersectionObserver((entries) => {
     const element = entry.target;
     const target = Number(element.dataset.countTarget || 0);
     const suffix = element.dataset.countSuffix || '';
-    const duration = 1100;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100;
     const start = performance.now();
     const tick = (now) => {
       const progress = Math.min((now - start) / duration, 1);

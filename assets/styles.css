@@ -1388,3 +1388,24 @@ main:focus { outline: none; }
   .contact-aside { position: sticky; top: 110px; }
   .map-embed { height: 240px; }
 }
+
+/* ===== Launch readiness ===== */
+.service-card--text { grid-template-columns: minmax(0, 1fr) !important; }
+.service-feature--text { grid-template-columns: minmax(0, 1fr) !important; }
+.service-feature > img[hidden] { display: none; }
+.logo-item--text strong { font-family: Montserrat, Arial, sans-serif; font-size: .8125rem; letter-spacing: .04em; }
+.footer-legal { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2rem; padding-top: 1rem; font-size: .875rem; color: #adb2ad; }
+.footer-legal p { margin: 0; font-size: .875rem; }
+.footer-legal a { display: inline-flex; align-items: center; min-height: 44px; color: #f6f5ec; text-decoration: underline; }
+.consent a { color: var(--green-dark); font-weight: 600; text-decoration: underline; }
+.legal { max-width: 52rem; }
+.legal h2 { margin: 2rem 0 .5rem; font-size: 1.25rem; }
+.legal h2:first-child { margin-top: 0; }
+.legal p { margin: 0 0 .75rem; color: var(--ink); font-size: 1rem; line-height: 1.65; }
+.legal a { color: var(--green-dark); font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+.load-error { max-width: 36rem; margin: 5rem auto; padding: 0 1.5rem; color: var(--navy); line-height: 1.6; }
+:where(img[width][height]) { max-width: 100%; height: auto; }
+main .legal.section { margin-top: 1.5rem; padding-top: 0; }
+@media (max-width: 760px) { .director__portrait { width: 180px; height: 180px; min-height: 0; margin-inline: auto; background: transparent; } .director__portrait img { width: 100%; height: 100%; object-fit: contain; } }
+/* Keep the footer's last row clear of the large wordmark. */
+@media (min-width: 761px) { .site-footer { padding-bottom: calc(var(--wm-size) + 2.25rem); } }

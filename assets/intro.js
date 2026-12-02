@@ -71,8 +71,8 @@ async function run() {
   };
   const needed = [
     track(asset('assets/site.json'), 30000),
-    track(asset('assets/images/home-hero-cleaning-v2.jpg'), 260000),
-    track(asset('assets/images/kke-logo-hd.png'), 150000)
+    track(asset('assets/images/home-hero-cleaning-v2.webp'), 84000),
+    track(asset('assets/images/kke-logo-hd.png'), 146000)
   ];
   const flags = { fonts: false, rendered: false };
   withTimeout(Promise.all([document.fonts.load('600 1em Montserrat'), document.fonts.load('400 1em "Open Sans"')]), 4000)
