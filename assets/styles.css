@@ -1468,3 +1468,56 @@ html body .site-footer .footer-meta { margin-top: 24px !important; padding-block
   html body .site-footer .footer-wordmark { left: 16px; right: 16px; bottom: 16px; width: auto; font-size: var(--wm-phone); transform: none; }
 }
 @media (max-width: 760px) { html body .site-footer { --wm-phone: min(2.9rem, 9vw); } }
+
+/* ===== K-Bot mascot ===== */
+.kbot-feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 32px; padding: 32px 40px; border-radius: 24px; background: #e7f2ed; }
+.kbot-feature__art { display: flex; justify-content: center; }
+.kbot-feature__bot { width: auto; height: 320px; transition: transform .3s ease; }
+.kbot-feature:hover .kbot-feature__bot { transform: translateY(-6px); }
+.kbot-feature__copy h2 { margin: 0 0 .75rem; }
+.kbot-feature__copy p { max-width: 30rem; margin: 0 0 1.25rem; color: var(--ink); font-size: 1rem; line-height: 1.6; }
+.floating-whatsapp__icon { position: relative; background: #fff; }
+.floating-whatsapp__icon img { width: 88%; height: 88%; object-fit: contain; }
+.floating-whatsapp__icon b { display: none; position: absolute; right: -4px; bottom: -4px; padding: 1px 5px; border: 2px solid #fff; border-radius: 999px; color: #fff; background: var(--green-fill); font-size: 11px; line-height: 1.3; }
+.quote-form .form-heading { position: relative; min-height: 124px; padding-right: 96px; }
+.kbot-helper { position: absolute; top: 0; right: 0; width: auto; height: 120px; }
+.kbot-success { float: right; width: auto; height: 130px; margin: 0 0 12px 16px; }
+.form-success { display: flow-root; }
+.form-success[hidden] { display: none; }
+.kbot-note { float: right; width: auto; height: 170px; margin: 0 0 12px 24px; }
+@media (max-width: 760px) {
+  .kbot-feature { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 20px; text-align: center; }
+  .kbot-feature__bot { height: 240px; }
+  .kbot-feature__copy p { margin-inline: auto; font-size: 14px; }
+  .floating-whatsapp__icon b { display: block; }
+  .quote-form .form-heading { min-height: 0; padding-right: 64px; }
+  .kbot-helper { height: 88px; }
+  .kbot-success { height: 96px; }
+  .kbot-note { height: 112px; margin-left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .kbot-feature:hover .kbot-feature__bot { transform: none; } }
+/* One K-Bot at a time in the form, and a clearer face on the WhatsApp button. */
+.quote-form:has(.form-success:not([hidden])) .kbot-helper { display: none; }
+.quote-form:has(.form-success:not([hidden])) .form-heading { min-height: 0; padding-right: 0; }
+.floating-whatsapp__icon img { width: 100%; height: 100%; padding: 2px; }
+@media (max-width: 760px) { .floating-whatsapp .floating-whatsapp__icon { width: 48px; height: 48px; } }
+
+/* ===== K-Bot poses: one per screen, sized by place ===== */
+.kbot-feature__bot { height: 300px; }
+.kbot-helper { height: 112px; }
+.kbot-success { height: 132px; }
+.process-cta { align-items: center; }
+.kbot-cta { flex: 0 0 auto; width: auto; height: 160px; }
+.process-cta__text { flex: 1; }
+.kbot-side { display: block; width: auto; height: 240px; margin: 24px auto 0 0; }
+.kbot-heading { display: flex !important; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.kbot-gallery { flex: 0 0 auto; width: auto; height: 150px; }
+@media (max-width: 1100px) { .kbot-side { height: 180px; margin-top: 16px; } }
+@media (max-width: 760px) {
+  .kbot-feature__bot { height: 220px; }
+  .kbot-helper { height: 84px; }
+  .kbot-success { height: 100px; }
+  .kbot-cta { display: block; height: 130px; margin: 0 auto 12px; }
+  .kbot-side { height: 140px; margin: 12px auto 0; }
+  .kbot-gallery { height: 96px; }
+}

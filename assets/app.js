@@ -106,7 +106,7 @@ function footer() {
 
 function floatingWhatsapp() {
   return `<a class="floating-whatsapp" href="https://wa.me/${data.company.phoneHref.replace('+', '')}" target="_blank" rel="noreferrer" aria-label="Chat with KKE on WhatsApp">
-    <span class="floating-whatsapp__icon" aria-hidden="true">WA</span>
+    <span class="floating-whatsapp__icon" aria-hidden="true"><img src="/assets/images/kbot-head.webp?v=2" alt="" width="200" height="132" /><b>WA</b></span>
     <span>WhatsApp</span>
   </a>`;
 }
@@ -142,6 +142,17 @@ function pageIntro(eyebrow, title, copy) {
   </section>`;
 }
 
+// K-Bot poses, each used where its action fits. [file, width, height]
+const KBOT = {
+  front: ['kbot', 337, 514], welcome: ['kbot-welcome', 362, 413], services: ['kbot-services', 449, 407],
+  quality: ['kbot-quality', 301, 424], contact: ['kbot-contact', 317, 425], gallery: ['kbot-gallery', 294, 404],
+  faq: ['kbot-faq', 248, 407], sent: ['kbot-sent', 337, 383]
+};
+function kbot(pose, className, alt = '') {
+  const [file, width, height] = KBOT[pose];
+  return `<img class="${className}" src="/assets/images/${file}.webp" alt="${alt}" width="${width}" height="${height}" loading="lazy" decoding="async" />`;
+}
+
 function homePage() {
   return `
     <main id="main" tabindex="-1">
@@ -173,15 +184,15 @@ function homePage() {
         </div>
         <div class="service-browser reveal" data-service-browser>
           <div class="service-browser__tabs">
-            ${data.services.map((service, index) => `<button type="button" data-service-index="${index}" aria-pressed="${index === 1}" class="service-tab ${index === 1 ? 'is-active' : ''}"><span>${service.number}</span>${service.name}</button>`).join('')}
+            ${data.services.map((service, index) => `<button type="button" data-service-index="${index}" aria-pressed="${index === 0}" class="service-tab ${index === 0 ? 'is-active' : ''}"><span>${service.number}</span>${service.name}</button>`).join('')}
           </div>
           <article class="service-feature">
             <div class="service-feature__copy">
-              <h3 data-service-title>${data.services[1].title}</h3>
-              <p data-service-copy>${data.services[1].description}</p>
+              <h3 data-service-title>${data.services[0].title}</h3>
+              <p data-service-copy>${data.services[0].description}</p>
               ${button('View services', '/services/', 'secondary')}
             </div>
-            <img data-service-image src="${data.services[1].image}" alt="Illustration for factory cleaning" width="1600" height="900" loading="lazy" decoding="async" />
+            <img data-service-image src="${data.services[0].image}" alt="Illustration for office cleaning" width="1600" height="900" loading="lazy" decoding="async" />
           </article>
           <article class="mini-card"><h3>Up to 35 cleaners, with site supervision.</h3><p>Site supervision and operational support for projects of every size.</p></article>
         </div>
@@ -190,6 +201,10 @@ function homePage() {
       <section class="proof-banner section container reveal">
         ${comparison({ before: '/assets/images/office-before-generated.webp', after: '/assets/images/project-office.webp', className: 'comparison--banner' })}
         <div class="proof-banner__content"><div><h2>Before and after.</h2><p>Drag to compare, then ask for a quotation for your site.</p></div>${button('View work', '/work/')}</div>
+      </section>
+      <section class="kbot-feature section container reveal">
+        <div class="kbot-feature__art">${kbot('welcome', 'kbot-feature__bot', 'K-Bot, the KKE cleaning mascot, holding out a hand in welcome')}</div>
+        <div class="kbot-feature__copy"><h2>Meet K-Bot.</h2><p>K-Bot is the KKE cleaning mascot. Tell us about your office, factory, renovation site or home, and KKE will review the details and prepare a quotation.</p>${button('Request a quote')}</div>
       </section>
     </main>`;
 }
@@ -212,7 +227,7 @@ function workPage() {
         <div class="client-groups">${data.clientGroups.map((group) => `<article class="client-group reveal"><h3>${group.sector}</h3><ul>${group.names.map((name) => `<li>${name}</li>`).join('')}</ul></article>`).join('')}</div>
       </section>
       <section class="work-grid section container">
-        <div class="section-heading"><h2>Browse by site type.</h2></div>
+        <div class="section-heading kbot-heading"><h2>Browse by site type.</h2>${kbot('gallery', 'kbot-gallery')}</div>
         <div class="filters" role="group" aria-label="Filter site types">${filters.map((filter, index) => `<button class="filter ${index === 0 ? 'is-active' : ''}" data-filter="${filter.toLowerCase()}" aria-pressed="${index === 0}">${filter}</button>`).join('')}</div>
         <div class="project-grid">${data.projects.map((project) => `
           <article class="project-card reveal" data-category="${project.tag.toLowerCase()}">
@@ -245,7 +260,7 @@ function servicesPage() {
       <section class="process section container">
         <div class="section-heading"><h2>How a quotation works.</h2></div>
         <div class="process-grid">${data.process.map((step, index) => `<div class="process-step reveal"><span>0${index + 1}</span><h3>${step}</h3><p>${(data.processDetail || [])[index] || ''}</p></div>`).join('')}</div>
-        <div class="process-cta reveal"><div><h2>Not sure which service fits?</h2><p>Send the site details and KKE will guide the scope.</p></div>${button('Start a quote')}</div>
+        <div class="process-cta reveal">${kbot('services', 'kbot-cta')}<div class="process-cta__text"><h2>Not sure which service fits?</h2><p>Send the site details and KKE will guide the scope.</p></div>${button('Start a quote')}</div>
       </section>
     </main>`;
 }
@@ -263,7 +278,7 @@ function aboutPage() {
       </section>
       <section class="container metrics-section">${metrics(aboutMetrics)}</section>
       <section class="timeline-section section container" id="operation">
-        <div class="section-heading"><h2>From Vision Cleaning Services to KKE.</h2></div>
+        <div class="section-heading"><h2>From Vision Cleaning Services to KKE.</h2>${kbot('quality', 'kbot-side')}</div>
         <div class="timeline">${data.timeline.map((item) => `<article class="timeline-item reveal"><span>${item.period}</span><div><h3>${item.title}</h3><p>${item.copy}</p></div></article>`).join('')}</div>
       </section>
       <section class="director section container reveal">
@@ -294,7 +309,7 @@ function contactPage() {
       <section class="contact-layout container">
         <div class="contact-main">
         <form class="quote-form reveal" data-quote-form novalidate>
-          <div class="form-heading"><h2>Request a site quotation</h2><p>Complete the three steps. KKE will review the details and contact you directly. Pricing depends on the size and scope of your site.</p><p class="required-note"><em class="req" aria-hidden="true">*</em> Required field</p></div>
+          <div class="form-heading">${kbot('contact', 'kbot-helper')}<h2>Request a site quotation</h2><p>Complete the three steps. KKE will review the details and contact you directly. Pricing depends on the size and scope of your site.</p><p class="required-note"><em class="req" aria-hidden="true">*</em> Required field</p></div>
           <ol class="form-steps"><li class="is-active" data-form-indicator="0"><b>1</b><span>Site</span></li><li data-form-indicator="1"><b>2</b><span>Schedule</span></li><li data-form-indicator="2"><b>3</b><span>Contact</span></li></ol>
           <div class="form-progress" aria-hidden="true"><span data-form-progress></span></div>
           <section class="form-panel" data-form-step="0">
@@ -323,7 +338,7 @@ function contactPage() {
             <div class="form-actions"><button class="button button--secondary" type="button" data-form-back><span>Back</span></button><button class="button button--primary form-submit" type="submit"><span>Prepare my quotation request</span>${arrow}</button></div>
             <p class="form-note">No payment or account required.</p>
           </section>
-          <div class="form-success" role="status" hidden><strong>Your quotation request is ready to send.</strong><p>Choose how to send it to KKE. Nothing is sent until you do.</p><div class="form-success__actions"><a class="button button--primary" data-send-whatsapp target="_blank" rel="noreferrer"><span>Send via WhatsApp</span></a><a class="button button--secondary" data-send-email><span>Send via email</span></a></div><pre class="form-summary" data-form-summary></pre></div>
+          <div class="form-success" role="status" hidden>${kbot('sent', 'kbot-success')}<strong>Your quotation request is ready to send.</strong><p>Choose how to send it to KKE. Nothing is sent until you do.</p><div class="form-success__actions"><a class="button button--primary" data-send-whatsapp target="_blank" rel="noreferrer"><span>Send via WhatsApp</span></a><a class="button button--secondary" data-send-email><span>Send via email</span></a></div><pre class="form-summary" data-form-summary></pre></div>
         </form>
           <article class="map-card reveal"><iframe class="map-embed" title="Map showing KKE Cleaning Services in Seremban" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(data.company.address.join(', '))}&output=embed"></iframe><p class="office-label">KKE OFFICE</p><h3>${data.company.address[0]}</h3><p>${data.company.address.slice(1).join(' ')}</p><div class="distance-tool"><button type="button" class="distance-btn" data-locate>Use my location</button><p class="distance-result" data-distance-result role="status" aria-live="polite">Optional. Your location stays in your browser and is not sent anywhere.</p></div><a href="https://maps.google.com/?q=${encodeURIComponent(data.company.address.join(', '))}" target="_blank" rel="noreferrer">Open in Google Maps ${arrow}</a></article>
         </div>
@@ -333,7 +348,7 @@ function contactPage() {
         </aside>
       </section>
       <section class="faq section container">
-        <div class="section-heading"><h2>Common quotation questions.</h2></div>
+        <div class="section-heading"><h2>Common quotation questions.</h2>${kbot('faq', 'kbot-side')}</div>
         <div class="faq-list">${data.faqs.map((item) => `<details class="reveal"><summary>${item.q}<span>+</span></summary><p>${item.a}</p></details>`).join('')}</div>
       </section>
     </main>`;
@@ -344,6 +359,7 @@ function privacyPage() {
     <main id="main" tabindex="-1">
       ${pageIntro('', 'Privacy notice.', 'What happens to the details you enter or share on this website.')}
       <section class="legal section container">
+        ${kbot('front', 'kbot-note')}
         <h2>Quotation form</h2>
         <p>The details you type stay in your browser until you choose Send via WhatsApp or Send via email. This website does not store them. Once you send them, WhatsApp or your email provider carries the message and ${data.company.name} receives it.</p>
         <h2>How KKE uses your details</h2>
