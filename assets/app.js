@@ -14,18 +14,13 @@ const data = await fetch(new URL('site.json', import.meta.url)).then((response) 
 });
 
 const app = document.querySelector('#app');
-const currentPath = ('/' + window.location.pathname.slice(siteRoot.pathname.length)).replace(/index\.html$/, '') || '/';
-const page = currentPath.startsWith('/work')
-  ? 'work'
-  : currentPath.startsWith('/privacy')
-    ? 'privacy'
-    : currentPath.startsWith('/services')
-    ? 'services'
-    : currentPath.startsWith('/about')
-      ? 'about'
-      : currentPath.startsWith('/contact')
-        ? 'contact'
-        : 'home';
+const PAGES = { '/': 'home', '/about/': 'about', '/services/': 'services', '/work/': 'work', '/contact/': 'contact', '/privacy/': 'privacy' };
+const relativePath = (url) => ('/' + url.pathname.slice(siteRoot.pathname.length)).replace(/index\.html$/, '') || '/';
+const pageFor = (url) => (url.origin === window.location.origin && url.pathname.startsWith(siteRoot.pathname) ? PAGES[relativePath(url)] || null : null);
+let page = pageFor(new URL(window.location.href)) || 'home';
+
+const EASE = 'cubic-bezier(.22, 1, .36, 1)';
+const stillMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const arrow = '<span class="button__arrow" aria-hidden="true">↗</span>';
 
@@ -334,6 +329,7 @@ function contactPage() {
               ${field('Name / company', 'Contact person and organisation', 'text', false, 'name')}
               ${field('Phone / email', 'Best contact channel', 'text', false, 'contact')}
             </div>
+            <label class="spam-trap" aria-hidden="true">Website<input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
             <label class="consent"><input name="consent" type="checkbox" required aria-required="true" /><span>I agree to be contacted about this quotation request and have read the <a href="/privacy/">privacy notice</a>. <em class="req" aria-hidden="true">*</em></span><small class="field-error" role="alert" hidden></small></label>
             <div class="form-actions"><button class="button button--secondary" type="button" data-form-back><span>Back</span></button><button class="button button--primary form-submit" type="submit"><span>Prepare my quotation request</span>${arrow}</button></div>
             <p class="form-note">No payment or account required.</p>
@@ -361,7 +357,7 @@ function privacyPage() {
       <section class="legal section container">
         ${kbot('front', 'kbot-note')}
         <h2>Quotation form</h2>
-        <p>The details you type stay in your browser until you choose Send via WhatsApp or Send via email. This website does not store them. Once you send them, WhatsApp or your email provider carries the message and ${data.company.name} receives it.</p>
+        <p>When this website runs with KKE's form server, pressing Prepare my quotation request saves your details to KKE's enquiry list on that server. On the preview version without that server, nothing is saved. If you choose Send via WhatsApp or Send via email, that provider carries the message and ${data.company.name} receives it.</p>
         <h2>How KKE uses your details</h2>
         <p>KKE uses them to review your site, prepare a quotation and contact you about your request.</p>
         <h2>Your location</h2>
@@ -376,256 +372,421 @@ function privacyPage() {
 }
 
 const renderers = { home: homePage, work: workPage, services: servicesPage, about: aboutPage, contact: contactPage, privacy: privacyPage };
-app.innerHTML = `${header()}${renderers[page]()}${footer()}${floatingWhatsapp()}`;
 
-// Keep internal navigation and image URLs inside the hosted project directory.
-app.querySelectorAll('[href^="/"], [src^="/"]').forEach((element) => {
-  for (const attribute of ['href', 'src']) {
-    const value = element.getAttribute(attribute);
-    if (value?.startsWith('/') && !value.startsWith('//')) {
-      element.setAttribute(attribute, siteUrl(value));
+// A single highlight that slides between tabs, instead of colour jumping from one to the next.
+function slidingHighlight(containerSelector, itemSelector, signal) {
+  const container = document.querySelector(containerSelector);
+  if (!container) return;
+  const pill = document.createElement('span');
+  pill.className = 'slide-pill';
+  pill.setAttribute('aria-hidden', 'true');
+  container.prepend(pill);
+  container.classList.add('has-pill');
+  let ready = false;
+  const move = () => {
+    const active = container.querySelector(`${itemSelector}.is-active`);
+    if (!active || !active.offsetWidth) return;
+    pill.style.width = `${active.offsetWidth}px`;
+    pill.style.height = `${active.offsetHeight}px`;
+    pill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+    if (ready && container.scrollWidth > container.clientWidth + 2) {
+      container.scrollTo({ left: active.offsetLeft - (container.clientWidth - active.offsetWidth) / 2, behavior: stillMotion() ? 'auto' : 'smooth' });
+    }
+  };
+  move();
+  requestAnimationFrame(() => { move(); ready = true; pill.classList.add('is-ready'); });
+  document.fonts.ready.then(move);
+  const changes = new MutationObserver(move);
+  changes.observe(container, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  const sizes = new ResizeObserver(move);
+  sizes.observe(container);
+  signal.addEventListener('abort', () => { changes.disconnect(); sizes.disconnect(); });
+}
+
+function mount(signal) {
+  app.innerHTML = `${header()}${renderers[page]()}${footer()}${floatingWhatsapp()}`;
+
+  // Keep internal navigation and image URLs inside the hosted project directory.
+  app.querySelectorAll('[href^="/"], [src^="/"]').forEach((element) => {
+    for (const attribute of ['href', 'src']) {
+      const value = element.getAttribute(attribute);
+      if (value?.startsWith('/') && !value.startsWith('//')) {
+        element.setAttribute(attribute, siteUrl(value));
+      }
+    }
+  });
+  document.body.dataset.page = page;
+  document.body.classList.remove('menu-open');
+  document.querySelector('[data-header]')?.classList.toggle('is-condensed', window.scrollY > 16);
+  slidingHighlight('.service-browser__tabs', '.service-tab', signal);
+  slidingHighlight('.service-index__nav', 'a', signal);
+  slidingHighlight('.filters', '.filter', signal);
+
+  const menuButton = document.querySelector('.menu-toggle');
+  const menu = document.querySelector('.mobile-menu');
+  const closeButton = document.querySelector('.menu-close');
+  function setMenu(open) {
+    const wasOpen = menu.classList.contains('is-open');
+    menu.inert = !open;
+    document.querySelectorAll('#main, .site-footer, .site-header, .floating-whatsapp').forEach((element) => { element.inert = open; });
+    menu.classList.toggle('is-open', open);
+    menu.setAttribute('aria-hidden', String(!open));
+    menuButton.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('menu-open', open);
+    if (open) window.setTimeout(() => closeButton?.focus(), 60);
+    else if (wasOpen) menuButton?.focus({ preventScroll: true });
+  }
+  menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
+  closeButton?.addEventListener('click', () => setMenu(false));
+  menu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu?.classList.contains('is-open')) setMenu(false);
+  }, { signal });
+
+  document.querySelectorAll('.comparison').forEach((component) => {
+    const range = component.querySelector('input');
+    let dragging = false;
+    const updateFromPointer = (event) => {
+      const bounds = component.getBoundingClientRect();
+      const value = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
+      range.value = String(Math.round(value));
+      component.style.setProperty('--split', `${value}%`);
+    };
+    range.addEventListener('input', (event) => component.style.setProperty('--split', `${event.target.value}%`));
+    component.addEventListener('pointerdown', (event) => {
+      dragging = true;
+      component.setPointerCapture?.(event.pointerId);
+      updateFromPointer(event);
+    });
+    component.addEventListener('pointermove', (event) => {
+      if (dragging) updateFromPointer(event);
+    });
+    component.addEventListener('pointerup', (event) => {
+      dragging = false;
+      component.releasePointerCapture?.(event.pointerId);
+    });
+    component.addEventListener('pointercancel', () => { dragging = false; });
+  });
+
+  const serviceBrowser = document.querySelector('[data-service-browser]');
+  const serviceTabs = [...(serviceBrowser?.querySelectorAll('[data-service-index]') || [])];
+  let swapId = 0;
+  serviceTabs.forEach((tab, position) => {
+    tab.addEventListener('click', async () => {
+      if (tab.classList.contains('is-active')) return;
+      const service = data.services[Number(tab.dataset.serviceIndex)];
+      const feature = serviceBrowser.querySelector('.service-feature');
+      const image = serviceBrowser.querySelector('[data-service-image]');
+      serviceTabs.forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
+      tab.classList.add('is-active');
+      tab.setAttribute('aria-pressed', 'true');
+      const mine = ++swapId;
+      const apply = () => {
+        serviceBrowser.querySelector('[data-service-title]').textContent = service.title;
+        serviceBrowser.querySelector('[data-service-copy]').textContent = service.description;
+        image.hidden = !service.image;
+        feature.classList.toggle('service-feature--text', !service.image);
+        if (service.image) {
+          image.src = siteUrl(service.image);
+          image.alt = `Illustration for ${service.name.toLowerCase()}`;
+        }
+      };
+      if (stillMotion()) { apply(); return; }
+      // Load the next photo while the old one fades, so it never pops in late.
+      const next = new Image();
+      if (service.image) next.src = siteUrl(service.image);
+      const loaded = service.image ? Promise.race([next.decode().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 700))]) : Promise.resolve();
+      feature.style.minHeight = `${feature.offsetHeight}px`;
+      const out = feature.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 130, easing: 'ease-in', fill: 'forwards' });
+      await Promise.all([out.finished.catch(() => {}), loaded]);
+      if (mine !== swapId) { out.cancel(); return; }
+      apply();
+      out.cancel();
+      await feature.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: EASE }).finished.catch(() => {});
+      if (mine === swapId) feature.style.minHeight = '';
+    });
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      const target = serviceTabs[(position + step + serviceTabs.length) % serviceTabs.length];
+      target.focus();
+      target.click();
+    });
+  });
+
+  const serviceAnchors = document.querySelectorAll('[data-service-anchor]');
+  const serviceCards = document.querySelectorAll('.service-card[id]');
+  if (serviceAnchors.length && serviceCards.length) {
+    const serviceObserver = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const id = visible.target.id.replace('service-', '');
+      serviceAnchors.forEach((anchor) => anchor.classList.toggle('is-active', anchor.dataset.serviceAnchor === id));
+    }, { rootMargin: '-22% 0px -58% 0px', threshold: [0.1, 0.35, 0.7] });
+    serviceCards.forEach((card) => serviceObserver.observe(card));
+    signal.addEventListener('abort', () => serviceObserver.disconnect());
+    serviceAnchors.forEach((anchor) => anchor.addEventListener('click', (event) => {
+      const card = document.getElementById(`service-${anchor.dataset.serviceAnchor}`);
+      if (!card) return;
+      event.preventDefault();
+      const header = document.querySelector('.site-header');
+      const offset = (header ? header.getBoundingClientRect().bottom : 100) + 16;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - offset, behavior: reduce ? 'auto' : 'smooth' });
+      serviceAnchors.forEach((item) => item.classList.toggle('is-active', item === anchor));
+      history.replaceState(null, '', `#service-${anchor.dataset.serviceAnchor}`);
+    }));
+  }
+
+  document.querySelectorAll('[data-filter]').forEach((filter) => {
+    filter.addEventListener('click', () => {
+      const cards = [...document.querySelectorAll('.project-card')];
+      const apply = () => {
+        document.querySelectorAll('[data-filter]').forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
+        filter.classList.add('is-active');
+        filter.setAttribute('aria-pressed', 'true');
+        const selected = filter.dataset.filter;
+        cards.forEach((card) => { card.hidden = selected !== 'all' && card.dataset.category !== selected; });
+      };
+      if (!document.startViewTransition || stillMotion()) {
+        apply();
+        if (!stillMotion()) cards.filter((card) => !card.hidden).forEach((card) => card.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE }));
+        return;
+      }
+      cards.forEach((card, index) => { card.style.viewTransitionName = `project-${index}`; });
+      document.startViewTransition(apply).finished.finally(() => cards.forEach((card) => { card.style.viewTransitionName = ''; }));
+    });
+  });
+
+  // Questions open and close smoothly instead of jumping.
+  document.querySelectorAll('details').forEach((detail) => {
+    const summary = detail.querySelector('summary');
+    const symbol = summary.querySelector('span');
+    let running;
+    detail.addEventListener('toggle', () => { symbol.textContent = detail.open ? '−' : '+'; });
+    summary.addEventListener('click', (event) => {
+      if (stillMotion()) return;
+      event.preventDefault();
+      const closing = detail.open && detail.dataset.closing !== 'true';
+      const from = detail.offsetHeight;
+      running?.cancel();
+      detail.open = true;
+      detail.dataset.closing = String(closing);
+      symbol.textContent = closing ? '+' : '−';
+      const border = detail.offsetHeight - detail.clientHeight;
+      const to = closing ? summary.offsetHeight + border : detail.offsetHeight;
+      detail.style.overflow = 'hidden';
+      running = detail.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 280, easing: EASE });
+      running.onfinish = () => {
+        if (closing) detail.open = false;
+        delete detail.dataset.closing;
+        detail.style.overflow = '';
+      };
+    });
+  });
+
+  const quoteForm = document.querySelector('[data-quote-form]');
+  if (quoteForm) {
+    const panels = [...quoteForm.querySelectorAll('[data-form-step]')];
+    const indicators = [...quoteForm.querySelectorAll('[data-form-indicator]')];
+    const progress = quoteForm.querySelector('[data-form-progress]');
+    let currentStep = 0;
+
+    const showStep = (nextStep, animate = true) => {
+      const previous = currentStep;
+      const before = quoteForm.offsetHeight;
+      currentStep = Math.max(0, Math.min(nextStep, panels.length - 1));
+      panels.forEach((panel, index) => { panel.hidden = index !== currentStep; });
+      indicators.forEach((indicator, index) => {
+        indicator.classList.toggle('is-active', index === currentStep);
+        indicator.classList.toggle('is-complete', index < currentStep);
+      });
+      progress.style.width = `${((currentStep + 1) / panels.length) * 100}%`;
+      if (!animate || stillMotion() || previous === currentStep) return;
+      const direction = currentStep > previous ? 1 : -1;
+      panels[currentStep].animate([{ opacity: 0, transform: `translateX(${direction * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 340, easing: EASE });
+      quoteForm.style.overflow = 'hidden';
+      const grow = quoteForm.animate([{ height: `${before}px` }, { height: `${quoteForm.offsetHeight}px` }], { duration: 320, easing: EASE });
+      grow.onfinish = () => { quoteForm.style.overflow = ''; };
+    };
+
+    const messages = {
+      service: 'Please choose a service.',
+      'site-type': 'Please enter the property or site type.',
+      location: 'Please enter the location or area.',
+      schedule: 'Please tell us the preferred schedule.',
+      name: 'Please enter your name or company.',
+      contact: 'Please enter a phone number or email.',
+      consent: 'Please tick the box so KKE can contact you.'
+    };
+    const errorBox = (field) => field.closest('label')?.querySelector('.field-error');
+    const clearError = (field) => {
+      const box = errorBox(field);
+      if (box) { box.hidden = true; box.textContent = ''; }
+      field.removeAttribute('aria-invalid');
+      field.closest('.field')?.classList.remove('has-error');
+    };
+    const showError = (field, text) => {
+      const box = errorBox(field);
+      if (box) { box.textContent = text; box.hidden = false; }
+      field.setAttribute('aria-invalid', 'true');
+      field.closest('.field')?.classList.add('has-error');
+    };
+    const contactLooksValid = (value) => /^\S+@\S+\.\S+$/.test(value.trim()) || value.replace(/\D/g, '').length >= 8;
+    quoteForm.querySelectorAll('input, select, textarea').forEach((field) => {
+      field.addEventListener('input', () => clearError(field));
+      field.addEventListener('change', () => clearError(field));
+    });
+
+    const stepIsValid = () => {
+      const fields = [...panels[currentStep].querySelectorAll('input, select, textarea')];
+      let firstInvalid = null;
+      fields.forEach((field) => {
+        clearError(field);
+        const empty = field.type === 'checkbox' ? !field.checked : !field.value.trim();
+        let text = '';
+        if (field.required && empty) text = messages[field.name] || 'This field is required.';
+        else if (field.name === 'contact' && !contactLooksValid(field.value)) text = 'Enter a valid email address or phone number.';
+        if (text) {
+          showError(field, text);
+          firstInvalid = firstInvalid || field;
+        }
+      });
+      if (firstInvalid) { firstInvalid.focus(); return false; }
+      return true;
+    };
+
+    quoteForm.querySelectorAll('[data-form-next]').forEach((control) => control.addEventListener('click', () => {
+      if (stepIsValid()) showStep(currentStep + 1);
+    }));
+    quoteForm.querySelectorAll('[data-form-back]').forEach((control) => control.addEventListener('click', () => showStep(currentStep - 1)));
+    quoteForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!stepIsValid()) return;
+      const values = Object.fromEntries(new FormData(quoteForm).entries());
+      const serviceName = data.services.find((service) => service.id === values.service)?.name || values.service;
+      const cap = (text = '') => text.charAt(0).toUpperCase() + text.slice(1);
+      const lines = [
+        'Quotation request for KKE Cleaning Services',
+        `Service: ${serviceName}`,
+        `Site type: ${cap(values['site-type'])}`,
+        values['site-size'] ? `Site size / rooms: ${values['site-size']}` : '',
+        `Location: ${values.location}`,
+        `Preferred schedule: ${cap(values.schedule)}`,
+        values['start-date'] ? `Target start date: ${values['start-date']}` : '',
+        values.notes ? `Notes: ${values.notes}` : '',
+        `Name / company: ${values.name}`,
+        `Phone / email: ${values.contact}`
+      ].filter(Boolean);
+      const message = lines.join('\n');
+    const sendButton = quoteForm.querySelector('.form-submit');
+    if (sendButton.disabled) return;
+    sendButton.disabled = true;
+    const saved = await saveEnquiry();
+    sendButton.disabled = false;
+      panels.forEach((panel) => { panel.hidden = true; });
+      quoteForm.querySelector('.form-steps').hidden = true;
+      quoteForm.querySelector('.form-progress').hidden = true;
+      const success = quoteForm.querySelector('.form-success');
+      success.querySelector('[data-send-whatsapp]').href = `https://wa.me/${data.company.phoneHref.replace('+', '')}?text=${encodeURIComponent(message)}`;
+      success.querySelector('[data-send-email]').href = `mailto:${data.company.email}?subject=${encodeURIComponent('Quotation request')}&body=${encodeURIComponent(message)}`;
+      success.querySelector('[data-form-summary]').textContent = message;
+    if (saved) {
+      success.querySelector('strong').textContent = saved.ok ? 'Your quotation request has been received.' : 'We could not save your request.';
+      success.querySelector('p').textContent = saved.ok
+        ? `Reference ${saved.reference || ''}. KKE will contact you. You can also send a copy by WhatsApp or email.`
+        : 'Please send it to KKE by WhatsApp or email instead.';
+    }
+      success.hidden = false;
+      if (!stillMotion()) success.animate([{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      success.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    showStep(0, false);
+
+  // If the website runs on a PHP server, enquiries are also saved there. On static hosting this stays off.
+  const endpoint = siteUrl('backend/submit.php');
+  const server = fetch(`${endpoint}?ping=1`, { cache: 'no-store' }).then((response) => response.json()).then((body) => body.service === 'kke-enquiries').catch(() => false);
+  async function saveEnquiry() {
+    if (!(await server)) return null;
+    try {
+      const response = await fetch(endpoint, { method: 'POST', body: new FormData(quoteForm) });
+      const body = await response.json();
+      return body.ok ? body : { ok: false };
+    } catch (error) {
+      return { ok: false };
     }
   }
-});
-document.body.dataset.page = page;
+  }
 
-const menuButton = document.querySelector('.menu-toggle');
-const menu = document.querySelector('.mobile-menu');
-const closeButton = document.querySelector('.menu-close');
-function setMenu(open) {
-  const wasOpen = menu.classList.contains('is-open');
-  menu.inert = !open;
-  document.querySelectorAll('#main, .site-footer, .site-header, .floating-whatsapp').forEach((element) => { element.inert = open; });
-  menu.classList.toggle('is-open', open);
-  menu.setAttribute('aria-hidden', String(!open));
-  menuButton.setAttribute('aria-expanded', String(open));
-  document.body.classList.toggle('menu-open', open);
-  if (open) window.setTimeout(() => closeButton?.focus(), 60);
-  else if (wasOpen) menuButton?.focus({ preventScroll: true });
-}
-menuButton?.addEventListener('click', () => setMenu(menuButton.getAttribute('aria-expanded') !== 'true'));
-closeButton?.addEventListener('click', () => setMenu(false));
-menu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && menu?.classList.contains('is-open')) setMenu(false);
-});
-
-document.querySelectorAll('.comparison').forEach((component) => {
-  const range = component.querySelector('input');
-  let dragging = false;
-  const updateFromPointer = (event) => {
-    const bounds = component.getBoundingClientRect();
-    const value = Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100));
-    range.value = String(Math.round(value));
-    component.style.setProperty('--split', `${value}%`);
-  };
-  range.addEventListener('input', (event) => component.style.setProperty('--split', `${event.target.value}%`));
-  component.addEventListener('pointerdown', (event) => {
-    dragging = true;
-    component.setPointerCapture?.(event.pointerId);
-    updateFromPointer(event);
-  });
-  component.addEventListener('pointermove', (event) => {
-    if (dragging) updateFromPointer(event);
-  });
-  component.addEventListener('pointerup', (event) => {
-    dragging = false;
-    component.releasePointerCapture?.(event.pointerId);
-  });
-  component.addEventListener('pointercancel', () => { dragging = false; });
-});
-
-const serviceBrowser = document.querySelector('[data-service-browser]');
-serviceBrowser?.querySelectorAll('[data-service-index]').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    const service = data.services[Number(tab.dataset.serviceIndex)];
-    const feature = serviceBrowser.querySelector('.service-feature');
-    serviceBrowser.querySelectorAll('.service-tab').forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
-    tab.classList.add('is-active');
-    tab.setAttribute('aria-pressed', 'true');
-    feature.classList.add('is-changing');
-    window.setTimeout(() => {
-      serviceBrowser.querySelector('[data-service-title]').textContent = service.title;
-      serviceBrowser.querySelector('[data-service-copy]').textContent = service.description;
-      const image = serviceBrowser.querySelector('[data-service-image]');
-      image.hidden = !service.image;
-      feature.classList.toggle('service-feature--text', !service.image);
-      if (service.image) {
-        image.src = siteUrl(service.image);
-        image.alt = `Illustration for ${service.name.toLowerCase()}`;
-      }
-      feature.classList.remove('is-changing');
-    }, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 150);
-  });
-});
-
-const serviceAnchors = document.querySelectorAll('[data-service-anchor]');
-const serviceCards = document.querySelectorAll('.service-card[id]');
-if (serviceAnchors.length && serviceCards.length) {
-  const serviceObserver = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (!visible) return;
-    const id = visible.target.id.replace('service-', '');
-    serviceAnchors.forEach((anchor) => anchor.classList.toggle('is-active', anchor.dataset.serviceAnchor === id));
-  }, { rootMargin: '-22% 0px -58% 0px', threshold: [0.1, 0.35, 0.7] });
-  serviceCards.forEach((card) => serviceObserver.observe(card));
-  serviceAnchors.forEach((anchor) => anchor.addEventListener('click', (event) => {
-    const card = document.getElementById(`service-${anchor.dataset.serviceAnchor}`);
-    if (!card) return;
-    event.preventDefault();
-    const header = document.querySelector('.site-header');
-    const offset = (header ? header.getBoundingClientRect().bottom : 100) + 16;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - offset, behavior: reduce ? 'auto' : 'smooth' });
-    serviceAnchors.forEach((item) => item.classList.toggle('is-active', item === anchor));
-    history.replaceState(null, '', `#service-${anchor.dataset.serviceAnchor}`);
-  }));
-}
-
-document.querySelectorAll('[data-filter]').forEach((filter) => {
-  filter.addEventListener('click', () => {
-    document.querySelectorAll('[data-filter]').forEach((item) => { item.classList.remove('is-active'); item.setAttribute('aria-pressed', 'false'); });
-    filter.classList.add('is-active');
-    filter.setAttribute('aria-pressed', 'true');
-    document.querySelectorAll('.project-card').forEach((card) => {
-      const selected = filter.dataset.filter;
-      card.hidden = selected !== 'all' && card.dataset.category !== selected;
+  const countObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const element = entry.target;
+      const target = Number(element.dataset.countTarget || 0);
+      const suffix = element.dataset.countSuffix || '';
+      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100;
+      const start = performance.now();
+      const tick = (now) => {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = `${Math.round(target * eased)}${suffix}`;
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      countObserver.unobserve(element);
     });
-  });
-});
+  }, { threshold: 0.5 });
+  document.querySelectorAll('[data-count-target]').forEach((element) => countObserver.observe(element));
+  signal.addEventListener('abort', () => countObserver.disconnect());
 
-document.querySelectorAll('details').forEach((detail) => detail.addEventListener('toggle', () => {
-  detail.querySelector('summary span').textContent = detail.open ? '−' : '+';
-}));
 
-const quoteForm = document.querySelector('[data-quote-form]');
-if (quoteForm) {
-  const panels = [...quoteForm.querySelectorAll('[data-form-step]')];
-  const indicators = [...quoteForm.querySelectorAll('[data-form-indicator]')];
-  const progress = quoteForm.querySelector('[data-form-progress]');
-  let currentStep = 0;
 
-  const showStep = (nextStep) => {
-    currentStep = Math.max(0, Math.min(nextStep, panels.length - 1));
-    panels.forEach((panel, index) => { panel.hidden = index !== currentStep; });
-    indicators.forEach((indicator, index) => {
-      indicator.classList.toggle('is-active', index === currentStep);
-      indicator.classList.toggle('is-complete', index < currentStep);
-    });
-    progress.style.width = `${((currentStep + 1) / panels.length) * 100}%`;
-  };
-
-  const messages = {
-    service: 'Please choose a service.',
-    'site-type': 'Please enter the property or site type.',
-    location: 'Please enter the location or area.',
-    schedule: 'Please tell us the preferred schedule.',
-    name: 'Please enter your name or company.',
-    contact: 'Please enter a phone number or email.',
-    consent: 'Please tick the box so KKE can contact you.'
-  };
-  const errorBox = (field) => field.closest('label')?.querySelector('.field-error');
-  const clearError = (field) => {
-    const box = errorBox(field);
-    if (box) { box.hidden = true; box.textContent = ''; }
-    field.removeAttribute('aria-invalid');
-    field.closest('.field')?.classList.remove('has-error');
-  };
-  const showError = (field, text) => {
-    const box = errorBox(field);
-    if (box) { box.textContent = text; box.hidden = false; }
-    field.setAttribute('aria-invalid', 'true');
-    field.closest('.field')?.classList.add('has-error');
-  };
-  const contactLooksValid = (value) => /^\S+@\S+\.\S+$/.test(value.trim()) || value.replace(/\D/g, '').length >= 8;
-  quoteForm.querySelectorAll('input, select, textarea').forEach((field) => {
-    field.addEventListener('input', () => clearError(field));
-    field.addEventListener('change', () => clearError(field));
-  });
-
-  const stepIsValid = () => {
-    const fields = [...panels[currentStep].querySelectorAll('input, select, textarea')];
-    let firstInvalid = null;
-    fields.forEach((field) => {
-      clearError(field);
-      const empty = field.type === 'checkbox' ? !field.checked : !field.value.trim();
-      let text = '';
-      if (field.required && empty) text = messages[field.name] || 'This field is required.';
-      else if (field.name === 'contact' && !contactLooksValid(field.value)) text = 'Enter a valid email address or phone number.';
-      if (text) {
-        showError(field, text);
-        firstInvalid = firstInvalid || field;
-      }
-    });
-    if (firstInvalid) { firstInvalid.focus(); return false; }
-    return true;
-  };
-
-  quoteForm.querySelectorAll('[data-form-next]').forEach((control) => control.addEventListener('click', () => {
-    if (stepIsValid()) showStep(currentStep + 1);
-  }));
-  quoteForm.querySelectorAll('[data-form-back]').forEach((control) => control.addEventListener('click', () => showStep(currentStep - 1)));
-  quoteForm.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!stepIsValid()) return;
-    const values = Object.fromEntries(new FormData(quoteForm).entries());
-    const serviceName = data.services.find((service) => service.id === values.service)?.name || values.service;
-    const cap = (text = '') => text.charAt(0).toUpperCase() + text.slice(1);
-    const lines = [
-      'Quotation request for KKE Cleaning Services',
-      `Service: ${serviceName}`,
-      `Site type: ${cap(values['site-type'])}`,
-      values['site-size'] ? `Site size / rooms: ${values['site-size']}` : '',
-      `Location: ${values.location}`,
-      `Preferred schedule: ${cap(values.schedule)}`,
-      values['start-date'] ? `Target start date: ${values['start-date']}` : '',
-      values.notes ? `Notes: ${values.notes}` : '',
-      `Name / company: ${values.name}`,
-      `Phone / email: ${values.contact}`
-    ].filter(Boolean);
-    const message = lines.join('\n');
-    panels.forEach((panel) => { panel.hidden = true; });
-    quoteForm.querySelector('.form-steps').hidden = true;
-    quoteForm.querySelector('.form-progress').hidden = true;
-    const success = quoteForm.querySelector('.form-success');
-    success.querySelector('[data-send-whatsapp]').href = `https://wa.me/${data.company.phoneHref.replace('+', '')}?text=${encodeURIComponent(message)}`;
-    success.querySelector('[data-send-email]').href = `mailto:${data.company.email}?subject=${encodeURIComponent('Quotation request')}&body=${encodeURIComponent(message)}`;
-    success.querySelector('[data-form-summary]').textContent = message;
-    success.hidden = false;
-    success.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  });
-  showStep(0);
-}
-
-const observer = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('is-visible');
-      observer.unobserve(entry.target);
-    }
-  });
-}, { threshold: 0.08 });
-document.querySelectorAll('.reveal').forEach((element) => observer.observe(element));
-
-const countObserver = new IntersectionObserver((entries) => {
-  entries.forEach((entry) => {
-    if (!entry.isIntersecting) return;
-    const element = entry.target;
-    const target = Number(element.dataset.countTarget || 0);
-    const suffix = element.dataset.countSuffix || '';
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100;
-    const start = performance.now();
-    const tick = (now) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      element.textContent = `${Math.round(target * eased)}${suffix}`;
-      if (progress < 1) requestAnimationFrame(tick);
+  // Distance to the KKE office: only runs when the visitor taps the button, and the position never leaves the browser.
+  const locateButton = document.querySelector('[data-locate]');
+  if (locateButton) {
+    const result = document.querySelector('[data-distance-result]');
+    const office = data.company.coordinates;
+    const toRad = (degrees) => (degrees * Math.PI) / 180;
+    const distanceKm = (from, to) => {
+      const dLat = toRad(to.lat - from.lat);
+      const dLng = toRad(to.lng - from.lng);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.sin(dLng / 2) ** 2;
+      return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     };
-    requestAnimationFrame(tick);
-    countObserver.unobserve(element);
-  });
-}, { threshold: 0.5 });
-document.querySelectorAll('[data-count-target]').forEach((element) => countObserver.observe(element));
+    const showMessage = (text) => { result.textContent = text; };
+    locateButton.addEventListener('click', () => {
+      if (!('geolocation' in navigator)) {
+        showMessage('Your browser cannot share its location. Use Open in Google Maps instead.');
+        return;
+      }
+      locateButton.disabled = true;
+      showMessage('Finding your location…');
+      navigator.geolocation.getCurrentPosition((position) => {
+        const here = { lat: position.coords.latitude, lng: position.coords.longitude };
+        const km = distanceKm(here, office);
+        const rounded = km < 10 ? km.toFixed(1) : String(Math.round(km));
+        result.textContent = `You are about ${rounded} km from our Seremban office (straight-line distance). `;
+        const link = document.createElement('a');
+        link.href = `https://www.google.com/maps/dir/?api=1&origin=${here.lat.toFixed(5)},${here.lng.toFixed(5)}&destination=${office.lat},${office.lng}`;
+        link.target = '_blank';
+        link.rel = 'noreferrer';
+        link.textContent = 'Get directions';
+        result.append(link);
+        locateButton.disabled = false;
+        locateButton.textContent = 'Update my location';
+      }, (error) => {
+        const reasons = {
+          1: 'Location access was blocked. Allow it in your browser settings to see the distance.',
+          2: 'We could not work out your location. Please try again.',
+          3: 'Finding your location took too long. Please try again.'
+        };
+        showMessage(reasons[error.code] || reasons[2]);
+        locateButton.disabled = false;
+      }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+    });
+  }
+}
 
 window.addEventListener('scroll', () => {
   const headerElement = document.querySelector('[data-header]');
@@ -633,48 +794,100 @@ window.addEventListener('scroll', () => {
   headerElement.classList.toggle('is-condensed', currentY > 16);
 }, { passive: true });
 
-// Distance to the KKE office: only runs when the visitor taps the button, and the position never leaves the browser.
-const locateButton = document.querySelector('[data-locate]');
-if (locateButton) {
-  const result = document.querySelector('[data-distance-result]');
-  const office = data.company.coordinates;
-  const toRad = (degrees) => (degrees * Math.PI) / 180;
-  const distanceKm = (from, to) => {
-    const dLat = toRad(to.lat - from.lat);
-    const dLng = toRad(to.lng - from.lng);
-    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.sin(dLng / 2) ** 2;
-    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  };
-  const showMessage = (text) => { result.textContent = text; };
-  locateButton.addEventListener('click', () => {
-    if (!('geolocation' in navigator)) {
-      showMessage('Your browser cannot share its location. Use Open in Google Maps instead.');
-      return;
-    }
-    locateButton.disabled = true;
-    showMessage('Finding your location…');
-    navigator.geolocation.getCurrentPosition((position) => {
-      const here = { lat: position.coords.latitude, lng: position.coords.longitude };
-      const km = distanceKm(here, office);
-      const rounded = km < 10 ? km.toFixed(1) : String(Math.round(km));
-      result.textContent = `You are about ${rounded} km from our Seremban office (straight-line distance). `;
-      const link = document.createElement('a');
-      link.href = `https://www.google.com/maps/dir/?api=1&origin=${here.lat.toFixed(5)},${here.lng.toFixed(5)}&destination=${office.lat},${office.lng}`;
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.textContent = 'Get directions';
-      result.append(link);
-      locateButton.disabled = false;
-      locateButton.textContent = 'Update my location';
-    }, (error) => {
-      const reasons = {
-        1: 'Location access was blocked. Allow it in your browser settings to see the distance.',
-        2: 'We could not work out your location. Please try again.',
-        3: 'Finding your location took too long. Please try again.'
-      };
-      showMessage(reasons[error.code] || reasons[2]);
-      locateButton.disabled = false;
-    }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
+// ---- Moving between pages without a reload, so the header stays put and nothing flashes ----
+let view = new AbortController();
+const pageFiles = new Map();
+const loadPageFile = (url) => {
+  const key = url.pathname;
+  if (!pageFiles.has(key)) {
+    pageFiles.set(key, fetch(url.pathname).then((response) => {
+      if (!response.ok) throw new Error('Page not available');
+      return response.text();
+    }).catch((error) => { pageFiles.delete(key); throw error; }));
+  }
+  return pageFiles.get(key);
+};
+
+function applyHead(markup) {
+  const next = new DOMParser().parseFromString(markup, 'text/html');
+  document.title = next.title;
+  ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[property="og:url"]'].forEach((selector) => {
+    const value = next.querySelector(selector)?.getAttribute('content');
+    if (value) document.querySelector(selector)?.setAttribute('content', value);
   });
+  const canonical = next.querySelector('link[rel="canonical"]')?.getAttribute('href');
+  if (canonical) document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonical);
 }
 
+const scrollToTarget = (hash, fallback = 0) => {
+  const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  const top = target ? target.getBoundingClientRect().top + window.scrollY - 100 : fallback;
+  window.scrollTo({ top, behavior: 'instant' });
+};
+
+let navigation = 0;
+async function visit(url, { push = true, top = 0 } = {}) {
+  const mine = ++navigation;
+  let markup;
+  try { markup = await loadPageFile(url); } catch (error) { window.location.assign(url.href); return; }
+  if (mine !== navigation) return;
+  if (push) {
+    history.replaceState({ ...history.state, top: window.scrollY }, '');
+    history.pushState({ top: 0 }, '', url.href);
+  }
+  history.scrollRestoration = 'manual';
+  const swap = () => {
+    view.abort();
+    view = new AbortController();
+    page = pageFor(url);
+    applyHead(markup);
+    mount(view.signal);
+    scrollToTarget(url.hash, top);
+  };
+  const settle = () => {
+    document.documentElement.classList.remove('is-changing-page');
+    if (!url.hash) document.querySelector('#main')?.focus({ preventScroll: true });
+  };
+  if (document.startViewTransition && !stillMotion()) {
+    document.documentElement.classList.add('is-changing-page');
+    document.startViewTransition(swap).finished.finally(settle);
+  } else {
+    swap();
+    if (!stillMotion()) document.querySelector('#main')?.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: EASE });
+    settle();
+  }
+}
+
+let shownPath = window.location.pathname;
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest('a[href]');
+  if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+  const url = new URL(link.href);
+  if (!pageFor(url)) return;
+  if (url.pathname === window.location.pathname) {
+    if (url.hash) return;
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: stillMotion() ? 'auto' : 'smooth' });
+    return;
+  }
+  event.preventDefault();
+  shownPath = url.pathname;
+  visit(url);
+});
+window.addEventListener('popstate', (event) => {
+  const url = new URL(window.location.href);
+  if (url.pathname === shownPath || !pageFor(url)) return;
+  shownPath = url.pathname;
+  visit(url, { push: false, top: event.state?.top || 0 });
+});
+// Fetch a page as soon as someone points at or touches its link, so the click feels instant.
+['pointerover', 'touchstart', 'focusin'].forEach((type) => document.addEventListener(type, (event) => {
+  const link = event.target.closest?.('a[href]');
+  if (!link) return;
+  const url = new URL(link.href);
+  if (pageFor(url) && url.pathname !== window.location.pathname) loadPageFile(url).catch(() => {});
+}, { passive: true }));
+
+mount(view.signal);
+if (window.location.hash) scrollToTarget(window.location.hash, window.scrollY);

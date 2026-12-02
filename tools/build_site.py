@@ -10,7 +10,7 @@ import datetime, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OLD = "https://jonah0412.github.io/kke-cleaning-services/"
-PUBLIC = ["index.html", "404.html", "robots.txt", "sitemap.xml", "about", "services", "work", "contact", "privacy", "assets"]
+PUBLIC = ["index.html", "404.html", "robots.txt", "sitemap.xml", "about", "services", "work", "contact", "privacy", "assets", "backend"]
 
 def main():
     if len(sys.argv) != 2:
@@ -25,7 +25,7 @@ def main():
     for name in PUBLIC:
         source = ROOT / name
         if source.is_dir():
-            shutil.copytree(source, out / name, ignore=shutil.ignore_patterns(".DS_Store"))
+            shutil.copytree(source, out / name, ignore=shutil.ignore_patterns(".DS_Store", "*.csv"))
         else:
             shutil.copy2(source, out / name)
     today = datetime.date.today().isoformat()

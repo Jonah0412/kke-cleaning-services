@@ -1521,3 +1521,50 @@ html body .site-footer .footer-meta { margin-top: 24px !important; padding-block
   .kbot-side { height: 140px; margin: 12px auto 0; }
   .kbot-gallery { height: 96px; }
 }
+
+/* ===== Smooth motion =====
+   Content is on screen immediately. Motion is kept for actions: changing page, tab, filter, question or step. */
+.reveal { opacity: 1; transform: none; }
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); }
+
+/* Page change: the header holds still while the page below it cross-fades. */
+.site-header { view-transition-name: site-header; }
+.floating-whatsapp { view-transition-name: whatsapp-button; }
+html.is-changing-page::view-transition-old(root) { animation: page-out 150ms ease-in both; }
+html.is-changing-page::view-transition-new(root) { animation: page-in 380ms var(--ease-out) 90ms both; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } }
+#main:focus { outline: none; }
+
+/* Sliding highlight for tabs and filters. */
+.has-pill { position: relative; }
+.slide-pill { position: absolute; top: 0; left: 0; z-index: 0; border-radius: 8px; background: var(--green-fill); pointer-events: none; }
+.slide-pill.is-ready { transition: transform .42s var(--ease-out), width .42s var(--ease-out), height .42s var(--ease-out); }
+html body main .has-pill > :not(.slide-pill) { position: relative; z-index: 1; }
+html body main .has-pill .service-tab.is-active, html body main .has-pill.service-index__nav a.is-active { background: transparent; box-shadow: none; }
+html body main .filters .slide-pill { border-radius: 10px; background: var(--navy); }
+html body main .filters.has-pill .filter { transition: color .3s ease, border-color .3s ease; }
+html body main .filters.has-pill .filter.is-active { background: transparent; border-color: transparent; color: #fff; }
+.service-tab, .service-index__nav a { transition: color .25s ease, opacity .25s ease, background-color .25s ease; }
+html body main .has-pill .service-tab:not(.is-active):hover, html body main .has-pill.service-index__nav a:not(.is-active):hover { background: rgba(255, 255, 255, .08); }
+
+.form-progress span { transition: width .45s var(--ease-out); }
+.button { transition: transform .22s var(--ease-out), box-shadow .22s var(--ease-out), background-color .22s ease, border-color .22s ease; }
+.button:active { transform: translateY(0) scale(.97); transition-duration: .08s; }
+
+/* Gentle hover: cards lift a little, photos zoom inside their frame. */
+.mini-card, .industry-card, .process-step, .project-card, .service-card, .client-group { transition: transform .35s var(--ease-out), box-shadow .35s var(--ease-out), border-color .35s ease, background-color .35s ease, color .35s ease; }
+.project-card__image, .service-card { overflow: hidden; }
+.project-card__image img, .service-card > img { transition: transform .6s var(--ease-out); }
+@media (hover: hover) {
+  .mini-card:hover, .industry-card:hover, .process-step:hover, .client-group:hover { transform: translateY(-3px); }
+  .project-card:hover { transform: none; }
+  .project-card:hover .project-card__image img, .service-card:hover > img { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-pill.is-ready { transition: none; }
+  .mini-card:hover, .industry-card:hover, .process-step:hover, .client-group:hover, .project-card:hover .project-card__image img, .service-card:hover > img { transform: none; }
+}
+
+.spam-trap { position: absolute !important; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form-submit:disabled { opacity: .6; cursor: progress; }
