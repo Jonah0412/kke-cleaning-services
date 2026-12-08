@@ -754,10 +754,7 @@ body { overflow-x: hidden; }
 .service-index__nav a.is-active { background: var(--green-fill); }
 .service-stack { display: grid; gap: 2rem; padding-bottom: 4rem; }
 .service-card {
-  position: sticky;
-  z-index: calc(var(--stack-index) + 1);
-  top: calc(104px + var(--stack-offset));
-  min-height: 520px;
+  position: relative;
   grid-template-columns: 64px minmax(0, 1fr) 42%;
   gap: 1.75rem;
   padding: 1.75rem;
@@ -1353,9 +1350,45 @@ main:focus { outline: none; }
 .mini-card > p:last-child { margin-bottom: 0; }
 .mini-card h3 { margin-bottom: .5rem; }
 
-/* Service cards sit in normal flow, so a click on OFFICE, FACTORY... lands on the right card. */
-.service-card { position: relative !important; top: auto !important; min-height: 0 !important; scroll-margin-top: 110px; }
-.service-stack { gap: 1.5rem; padding-bottom: 0; }
+/* In-flow anchors stay at the original card positions while the cards pin. */
+body[data-page="services"]:not(.menu-open) { overflow-x: clip; }
+.service-index { --service-nav-top: 90px; --service-pin: 104px; --service-step: 10px; }
+.service-index .service-index__nav.has-pill { position: sticky; top: var(--service-nav-top); z-index: 6; }
+.service-stack { display: block; padding-bottom: 0; isolation: isolate; }
+.service-stack__anchor { height: 0; scroll-margin-top: var(--service-nav-top); }
+.service-stack__slot:not(:last-child) { margin-bottom: 1.5rem; }
+.service-card { min-height: 0; }
+
+.service-index.is-stacked .service-stack { padding-bottom: 150px; }
+.service-index.is-stacked :is(.service-stack__anchor, .service-stack__slot) {
+  --service-card-top: calc(var(--service-pin) + var(--stack-index) * var(--service-step));
+}
+.service-index.is-stacked .service-stack__anchor { scroll-margin-top: var(--service-card-top); }
+.service-index.is-stacked .service-stack__slot {
+  position: sticky;
+  top: var(--service-card-top);
+  z-index: calc(var(--stack-index) + 1);
+}
+.service-index.is-stacked .service-card {
+  min-height: var(--service-card-height, 0px);
+  transform: scale(var(--service-scale, 1));
+  transform-origin: center top;
+  transition-property: box-shadow, border-color, background-color, color;
+}
+.service-index.is-stacked .service-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--navy-deep);
+  opacity: var(--service-dim, 0);
+  pointer-events: none;
+}
+
+@media (max-width: 900px) {
+  .service-index { --service-step: 8px; }
+  .service-index:not(.is-stacked) .service-index__nav.has-pill { position: relative; top: auto; }
+}
 
 /* Step cards stay readable on hover. */
 .process-step:hover p { color: rgba(255, 255, 255, .86); }

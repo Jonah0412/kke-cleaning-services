@@ -238,15 +238,16 @@ function servicesPage() {
     <main id="main" tabindex="-1">
       ${pageIntro('SERVICE SYSTEMS / 01—05', 'Office, factory, renovation, deep and house cleaning.', 'From daily maintenance to specialist handovers, every scope is shaped around the way your site operates.')}
       <section class="service-index container">
-        <div class="service-index__nav reveal">
+        <nav class="service-index__nav reveal" aria-label="Service categories">
           ${data.services.map((service, index) => `<a href="#service-${service.id}" class="${index === 0 ? 'is-active' : ''}" data-service-anchor="${service.id}">${service.short}</a>`).join('')}
           <p>Select a service to see its scope and environment.</p>
-        </div>
+        </nav>
         <div class="service-stack" data-scroll-stack>${data.services.map((service, index) => `
-          <article class="service-card ${service.image ? '' : 'service-card--text'} reveal" id="service-${service.id}" style="--stack-index:${index};--stack-offset:${index * 10}px">
+          <div class="service-stack__anchor" id="service-${service.id}" style="--stack-index:${index}" aria-hidden="true"></div>
+          <div class="service-stack__slot" style="--stack-index:${index}"><article class="service-card ${service.image ? '' : 'service-card--text'}">
             <div class="service-card__copy"><h2>${service.name}</h2><p>${service.description}</p><ul class="service-scope">${service.scope.map((item) => `<li>${item}</li>`).join('')}</ul>${button('Request ' + service.name.toLowerCase() + ' quote', '/contact/', 'secondary')}</div>
             ${service.image ? `<img src="${service.image}" alt="Illustration for ${service.name.toLowerCase()}" width="1600" height="900" loading="lazy" decoding="async" />` : ''}
-          </article>`).join('')}</div>
+          </article></div>`).join('')}</div>
       </section>
       <section class="service-proof section container">
         <div class="section-heading"><h2>Post-renovation cleaning: before and after.</h2></div>
@@ -403,6 +404,91 @@ function slidingHighlight(containerSelector, itemSelector, signal) {
   signal.addEventListener('abort', () => { changes.disconnect(); sizes.disconnect(); });
 }
 
+function scrollToService(marker, behavior) {
+  const inset = parseFloat(getComputedStyle(marker).scrollMarginTop);
+  window.scrollTo({ top: marker.getBoundingClientRect().top + window.scrollY - inset, behavior });
+}
+
+function mountServiceStack(stack, signal) {
+  const section = stack.closest('.service-index');
+  const nav = section.querySelector('.service-index__nav');
+  const header = document.querySelector('.site-header');
+  const links = [...nav.querySelectorAll('[data-service-anchor]')];
+  const markers = [...stack.querySelectorAll('.service-stack__anchor')];
+  const cards = [...stack.querySelectorAll('.service-card')];
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let active = -1;
+  let frame = 0;
+  let pin = 0;
+  let step = 0;
+  let height = 0;
+  let stacked = false;
+
+  function update() {
+    frame = 0;
+    const tops = markers.map((marker) => marker.getBoundingClientRect().top);
+    const navTop = parseFloat(getComputedStyle(markers[0]).scrollMarginTop);
+    const readingLine = Math.min(window.innerHeight * .48, navTop + height * .32);
+    const current = Math.max(0, tops.findLastIndex((top) => top <= readingLine));
+    if (current !== active) {
+      active = current;
+      links.forEach((link, index) => {
+        link.classList.toggle('is-active', index === active);
+        if (index === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+    if (!stacked) return;
+
+    // As a new card moves over the card before it, add depth to the cards below.
+    let depth = 0;
+    for (let index = cards.length - 1; index >= 0; index--) {
+      const card = cards[index];
+      card.style.setProperty('--service-scale', Math.max(.82, 1 - depth * .045).toFixed(3));
+      card.style.setProperty('--service-dim', (1 - .88 ** depth).toFixed(3));
+      const overlap = (pin + (index - 1) * step + height - tops[index]) / (height - step);
+      depth += Math.max(0, Math.min(1, overlap));
+    }
+  }
+
+  function measure() {
+    const navTop = header.getBoundingClientRect().bottom + 14;
+    pin = navTop + (getComputedStyle(nav).display === 'flex' ? nav.offsetHeight + 12 : 0);
+    step = parseFloat(getComputedStyle(section).getPropertyValue('--service-step'));
+    section.style.setProperty('--service-nav-top', `${navTop}px`);
+    section.style.setProperty('--service-pin', `${pin}px`);
+    stack.style.removeProperty('--service-card-height');
+    height = Math.max(...cards.map((card) => card.offsetHeight));
+    stacked = !motion.matches && pin + height + (cards.length - 1) * step + 20 <= window.innerHeight;
+    section.classList.toggle('is-stacked', stacked);
+    if (stacked) stack.style.setProperty('--service-card-height', `${height}px`);
+    schedule();
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  links.forEach((link, index) => link.addEventListener('click', (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    history.replaceState(null, '', link.hash);
+    scrollToService(markers[index], motion.matches ? 'instant' : 'smooth');
+  }));
+  stack.addEventListener('focusin', (event) => {
+    const card = event.target.closest('.service-card');
+    if (stacked && card && event.target.matches(':focus-visible') && cards.indexOf(card) < active) {
+      scrollToService(markers[cards.indexOf(card)], 'instant');
+    }
+  });
+  window.addEventListener('scroll', schedule, { passive: true, signal });
+  window.addEventListener('resize', measure, { signal });
+  motion.addEventListener('change', measure, { signal });
+  document.fonts.ready.then(() => { if (!signal.aborted) measure(); });
+  signal.addEventListener('abort', () => cancelAnimationFrame(frame));
+  measure();
+}
+
 function mount(signal) {
   app.innerHTML = `${header()}${renderers[page]()}${footer()}${floatingWhatsapp()}`;
 
@@ -515,29 +601,8 @@ function mount(signal) {
     });
   });
 
-  const serviceAnchors = document.querySelectorAll('[data-service-anchor]');
-  const serviceCards = document.querySelectorAll('.service-card[id]');
-  if (serviceAnchors.length && serviceCards.length) {
-    const serviceObserver = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-      if (!visible) return;
-      const id = visible.target.id.replace('service-', '');
-      serviceAnchors.forEach((anchor) => anchor.classList.toggle('is-active', anchor.dataset.serviceAnchor === id));
-    }, { rootMargin: '-22% 0px -58% 0px', threshold: [0.1, 0.35, 0.7] });
-    serviceCards.forEach((card) => serviceObserver.observe(card));
-    signal.addEventListener('abort', () => serviceObserver.disconnect());
-    serviceAnchors.forEach((anchor) => anchor.addEventListener('click', (event) => {
-      const card = document.getElementById(`service-${anchor.dataset.serviceAnchor}`);
-      if (!card) return;
-      event.preventDefault();
-      const header = document.querySelector('.site-header');
-      const offset = (header ? header.getBoundingClientRect().bottom : 100) + 16;
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      window.scrollTo({ top: card.getBoundingClientRect().top + window.scrollY - offset, behavior: reduce ? 'auto' : 'smooth' });
-      serviceAnchors.forEach((item) => item.classList.toggle('is-active', item === anchor));
-      history.replaceState(null, '', `#service-${anchor.dataset.serviceAnchor}`);
-    }));
-  }
+  const serviceStack = document.querySelector('[data-scroll-stack]');
+  if (serviceStack) mountServiceStack(serviceStack, signal);
 
   document.querySelectorAll('[data-filter]').forEach((filter) => {
     filter.addEventListener('click', () => {
@@ -821,6 +886,10 @@ function applyHead(markup) {
 
 const scrollToTarget = (hash, fallback = 0) => {
   const target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+  if (target?.matches('.service-stack__anchor')) {
+    scrollToService(target, 'instant');
+    return;
+  }
   const top = target ? target.getBoundingClientRect().top + window.scrollY - 100 : fallback;
   window.scrollTo({ top, behavior: 'instant' });
 };
